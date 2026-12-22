@@ -15,7 +15,7 @@ It sends one message per bar (production count, kWh deltas) plus periodic data.
 Keys sent every 30 s (one message):
 - From the bar line: `production_count`, `bar_length_m`, `bar_weight_kg` (valid bars only), `invalid_length_count`, `possible_merge_count`, `top_kwh_delta`, `bottom_kwh_delta`, `machine_running`, `in_bar_diameter`.
 - From each vibration sensor (prefix `v1_`, `v2_`), only while that motor runs: `vel_x/y/z`, `vel_max`, `vel_zone`, `acc_x/y/z`, `acc_max`, `acc_zone`, `temp`, `temp_zone`, `zone` (0 good, 1 acceptable, 2 alarm, 3 danger, as numbers). `offline_s` when the sensor did not answer.
-- FAQTIS needs these parameters before MQTT is switched on. The names follow the current flow where one existed; the values are now sums per 30 s, not one bar per message.
+- The dashboard needs these parameters before MQTT is switched on. The names follow the current flow where one existed; the values are now sums per 30 s, not one bar per message.
 
 What is the same as the current flow: bar detection and length (entry/exit sensors, line speed while rollers turn, -1.0 s calibration, 2.0 to 10.5 m valid range, merge check by entry pulses and exit time), weight from diameter and 7850 kg/m3, energy from drive power with braking as 0, vibration zones (ISO 2372 class II limits), running = Auto and both rollers turning with a 9 s hold, VPN copy to the same topic.
 

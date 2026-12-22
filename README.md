@@ -30,7 +30,7 @@ Every flow here is built and tested for one runtime. Before building or changing
 - Node-RED: editor menu > About (or the version shown at the bottom of the menu).
 - Node.js: `node -v` through the exec node (see `docs/m300-exec-commands.md`).
 
-Known so far: the MR furnace and CCM M300s run Node-RED 2.2.3 (Pratik, Dec 2026) and Node.js v12 (noted on the furnace gateway, 16 Dec 2026). Record each new gateway's versions in `DEPLOYED.md`.
+Known so far: the Site A furnace and CCM M300s run Node-RED 2.2.3 (Pratik, Dec 2026) and Node.js v12 (noted on the furnace gateway, 16 Dec 2026). Record each new gateway's versions in `DEPLOYED.md`.
 
 ## How to change a gateway
 1. On the gateway: Menu > Export > All flows > Download. Add it to `flows/` as `<site>_<gateway id>_<YYYY-MM-DD>.json` and commit before changing anything.

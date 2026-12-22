@@ -15,8 +15,8 @@
 **DO**
 - Edit only CONFIG (tab 1) and the points on SOURCES (tab 2). Deploy, then click "load config on deploy".
 - Keep the log folder under `/usr/data/program/` (flash), plain name like `site_log`.
-- Set `mqtt_on:false` while testing, `true` only when FAQTIS parameters exist and the broker is set.
-- Make the key names match the FAQTIS reference names exactly (use `prefix`, `keys:{}`, `send:[]`).
+- Set `mqtt_on:false` while testing, `true` only when the dashboard parameters exist and the broker is set.
+- Make the key names match the dashboard reference names exactly (use `prefix`, `keys:{}`, `send:[]`).
 - Use the SHOW STATE button or `/<name>/state` first when something looks wrong.
 - Keep one master copy of this file; send new CALC blocks back to be merged into it.
 
@@ -49,7 +49,7 @@ The viewer address name comes from CONFIG: `site.http`. Default = 2nd part of `d
 
 ## Rules
 1. A reading enters CALC as `msg.topic = "<MachineId>.<point name>"`, `msg.payload = number`.
-2. Key sent to FAQTIS = `prefix + Name`. Rename with `keys:{Name:'Other'}`, limit with `send:['Name',...]`, keep a machine off the cloud with `mqtt:false`.
+2. Key sent to the dashboard = `prefix + Name`. Rename with `keys:{Name:'Other'}`, limit with `send:['Name',...]`, keep a machine off the cloud with `mqtt:false`.
 3. Message: `{deployment_id, gateway_id, data:{...}}` every `send_every_s`. No events, no timestamp (`timestamp:true` adds the ISO field, CCM style). `merge:true` = one message for all machines, `false` = one per machine.
 4. A reading older than `stale_s` counts as offline: its keys are left out (never null, never "error").
 5. Counts that must not be lost (furnace `Bn`) stay "waiting" while MQTT is off and go out with the first message after ENABLE. Window figures (`dkWh`, deltas) restart every message; the log keeps the record.

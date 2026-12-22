@@ -58,7 +58,7 @@ var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewpor
  '<p>Built = acked + waiting + lost, no missing seq: <span class="' + (S.match ? 'ok">MATCH' : 'bad">NO MATCH') + '</span></p>' +
  (downs.length ? '<h4>MQTT down</h4><table><tr><th>From</th><th>To</th><th>Seconds</th></tr>' + downs.map(function (x) { return row([x[0], x[1], x[2] === null ? '' : x[2]]); }).join('') + '</table>' : '') +
  (multi.length ? '<h4>Messages sent more than once</h4><table><tr><th>Seq</th><th>Built</th><th>Tries</th><th>Acked</th><th>Why</th></tr>' + multi.slice(0, 200).join('') + '</table>' : '') +
- '<p style="color:#777">Times are the gateway clock (IST). Acked = AWS IoT/broker confirmed the QoS 1 message. It does not prove FAQTIS stored it.</p></body></html>';
+ '<p style="color:#777">Times are the gateway clock (IST). Acked = AWS IoT/broker confirmed the QoS 1 message. It does not prove the dashboard stored it.</p></body></html>';
 msg.headers = {'Content-Type': 'text/html'};
 msg.payload = html;
 return msg;

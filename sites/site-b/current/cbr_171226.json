@@ -2,7 +2,7 @@
     {
         "id": "cbrOee",
         "type": "tab",
-        "label": "CBR OEE -> FAQTIS",
+        "label": "CBR OEE -> Dashboard",
         "disabled": false,
         "info": "CBR PLC (Modbus TCP, read-only, one request in flight) -> 30 s summary -> AWS IoT. Publishing stays OFF after every restart until you click ENABLE (or open /push/on)."
     },

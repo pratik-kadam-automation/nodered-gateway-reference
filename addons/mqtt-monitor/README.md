@@ -16,11 +16,11 @@ Your existing AWS Publish node stays the only sender. Nothing is resent, the pay
 | Did AWS IoT get this message (QoS 1 ack) | Yes, per message |
 | Which messages were lost, with their content and time | Yes |
 | How many times the MQTT client retried inside one connection | No. Node-RED does not report it. Only "acked after reconnect" is visible |
-| Did FAQTIS store it | No. An ack only proves AWS IoT received it |
+| Did the dashboard store it | No. An ack only proves AWS IoT received it |
 
 ## Import on a gateway
 1. Export all flows (backup) and add the export to `flows/`.
-2. Open the tab that holds AWS Publish (furnace: "MQTT (one broker)"; CCM: "Site CCM OEE -> FAQTIS (2 gateways)").
+2. Open the tab that holds AWS Publish (furnace: "MQTT (one broker)"; CCM: "Site CCM OEE -> Dashboard (2 gateways)").
 3. Import the file from `import/` and place the nodes in an empty area.
 4. Deploy with "Modified Nodes".
 5. Open the page: Last seq rises, Acked equals Built, MATCH.
