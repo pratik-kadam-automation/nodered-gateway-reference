@@ -7,7 +7,7 @@ Your existing AWS Publish node stays the only sender. Nothing is resent, the pay
 - A Complete node on AWS Publish fires when AWS IoT returns the QoS 1 ack. A Catch node records publish errors, a Status node records MQTT up/down.
 - Acks are matched by message id plus message text (the CCM sends two strand messages with the same id).
 - Journal (CSV, flash): `<dir>/mqtt-<name>-YYYYMMDD.csv`, rows BUILT (seq + full message), ACK (ms), NOACK (no ack in 60 s, or Node-RED stopped; an ack that comes later, within 15 min, is still recorded as a late ACK), MQTT_UP/DOWN, START, ERROR. Last seq kept in `mqtt-<name>-seq.txt`.
-- Page `/frmqtt` (furnace) or `/ccmmqtt` (CCM): built / acked / acked after reconnect / not acked / waiting per day, MATCH check, list of lost messages. `&csv=1` download, `&json=1` counts.
+- Page `/frmqtt` (furnace) or `/ccmmqtt` (CCM), layout of 22 Dec 2026: four cards (built, acked by the broker with acked-after-reconnect and acked-late counts, not acked, MQTT link with down count and time), the MATCH line (built = acked + not acked + waiting), the day table, the not-acked table (seq, built, why) and the MQTT-down table. A day picker and the last 8 days as links. `&csv=1` download, `&json=1` counts. Tested 22 Dec 2026 in Node-RED 2.2.3 on Node.js 12 with the outage scenarios: 38 built, 25 acked, 13 not acked, MATCH, and the broker log agreed.
 - Cleanup every hour: days older than `keep_days` (30), then oldest days while the folder is over `max_mb` (200). Today's file is never deleted.
 
 ## What it can and cannot tell
