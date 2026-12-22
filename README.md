@@ -21,6 +21,7 @@ Certificate and key contents are never stored here.
 | `addons/mqtt-monitor/` | Watch-only MQTT monitor (seq, AWS ack / no ack, journal, daily page). Source, import files and test harness. |
 | `addons/mqtt-queue-not-used/` | Queue/resend version built on 22 Dec 2026. Not used: you chose watch-only. Kept as a record. |
 | `standard/v4/` | Node-RED standard v4 (generic base for new sites). Not deployed on any Site gateway. |
+| `docs/m300-exec-commands.md`, `tools/command-runner.json` | Shell commands through the exec node (no SSH on the M300), and a small tab to run them |
 | `DEPLOYED.md` | What is actually running on each gateway, and what was checked. |
 
 ## How to change a gateway
