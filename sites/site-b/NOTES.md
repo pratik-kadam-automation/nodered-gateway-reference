@@ -6,7 +6,7 @@ Versions: Node-RED 2.2.3 on the M300s (as Pratik stated). Node.js not checked pe
 |---|---|---|---|---|
 | Singeing | GW_SITE_002_000001 | 2 edge get points | `current/singeing_171226.json` (gateway backup 17 Dec 2026) | `suggested-update/singeing_v4.json` |
 | CBR | GW_SITE_002_000003 | raw Modbus TCP, PLC 192.168.1.10 | `current/cbr_171226.json` (gateway backup 17 Dec 2026) | `suggested-update/cbr_v4.json` |
-| Stenter | GW_SITE_002_000002 | raw S7 TCP block reads, PLC 192.168.1.20 | machine offline (22 Dec 2026): two reference files, neither live | not built |
+| Stenter | GW_SITE_002_000002 | raw S7 TCP, PLC 192.168.1.20 | machine offline (22 Dec 2026): two reference files, neither live | `suggested-update/stenter_v4.json` |
 
 ## Singeing
 - Current: sends only `Length_Delta` (metres made in the 30 s window, from the totalizer), only while running. No gate, no local log, no web page.
@@ -25,9 +25,17 @@ Versions: Node-RED 2.2.3 on the M300s (as Pratik stated). Node.js not checked pe
 
 ## Stenter (offline, 22 Dec 2026)
 - `current/stenter_oee_reference.json` ("STENTER OEE", 42 KB): stop reasons, event queue with replay, about 50 values.
-- `current/stenter_16nov_reference.json` (16 Nov build, 28 KB): simpler.
-- Both read the PLC with hand-built S7 frames and log to `/tmp` (lost on reboot).
-- v4 update not built: v4 has no raw S7 block-read source yet. That source would go on the SOURCES tab and feed readings into a `line` machine.
+- `current/stenter_16nov_reference.json` (16 Nov build, 28 KB): simpler, one plain tag list in CONFIG.
+- Both read the PLC with hand-built S7 frames and log to `/tmp` (lost on reboot). Neither runs now.
+
+`suggested-update/stenter_v4.json`, a middle version of the two (Pratik: "go in mid between"):
+- From the 16 Nov build: one plain tag list in CONFIG (`site.s7.tags`: FAQTIS name, DB, byte offset, type, decimals, fast/slow), running = speed >= 5 as in the FAQTIS downtime rule, no events in the cloud data.
+- From STENTER OEE: the S7 connection code (connect, setup, multi-item reads, reconnect after a timeout, refused-address warnings), the addresses, 7 chambers (the 16 Nov build listed 8), fast/slow polling, Meter_Delta with the reset and small-drop rules.
+- Sends the same 52 keys as both flows: Line_Speed_Actual, Meter_Delta, Plc_online, Running_time_delta, Plc_offline_time_delta and the 47 values. Not sent any more: `deviceId` (no other v4 site sends it; confirm FAQTIS does not need it for this gateway).
+- Not carried over: stop-reason bits and local events (both were switched off; the bit polarity was never checked), roll and shade counter events. They stay in the reference files.
+- `stale_s` is 35 s because slow tags are read every 10 s, so `Plc_online` drops to 0 about 35 s after the PLC stops answering (STENTER OEE: 10 s).
+- One addition to CALC (`reset_max` and `min_drop` for a counter): a candidate for the next version of the standard.
+- Tested 22 Dec 2026 in Node-RED 2.2.3 on Node.js 12.22 against a test S7 PLC: handshake, all 52 keys with the right addresses, Meter_Delta 19.35 m and 20.02 m per 30 s at 40 m/min, Running_time_delta 30 s. The counter-reset rule was not exercised in that test.
 
 ## How to switch a gateway to the v4 file
 1. Import the v4 file. Open "AWS Publish" (and "VPN Publish" for CBR) and pick the broker config that is already on the gateway.
