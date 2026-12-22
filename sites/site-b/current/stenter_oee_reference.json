@@ -1,0 +1,628 @@
+[
+ {
+  "id": "stenterOee",
+  "type": "tab",
+  "label": "STENTER OEE",
+  "disabled": false,
+  "info": "Stenter PLC read directly over S7 -> events + telemetry -> AWS IoT. Energy meter is sent by the gateway UI reporting. Publishing stays OFF after restart unless AUTO_ENABLE is true. Live values: GET /stenter_now",
+  "env": [],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iInit",
+  "type": "inject",
+  "name": "init once",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": true,
+  "onceDelay": 0.5,
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 110,
+  "y": 60,
+  "wires": [
+   [
+    "fInit"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fInit",
+  "type": "function",
+  "name": "config + init",
+  "func": "var cfg={\"LOGDIR\":\"/tmp/stenter_log/\",\"DEPLOY\":\"DP_SITE_002\",\"GW\":\"GW_SITE_002_000002\",\"CLIENT\":\"CL_SITE_002\",\"SEND_TS\":false,\"TOPIC_DATA\":\"HyperGrid/DP_SITE_002/GW_SITE_002_000002/data\",\"TOPIC_EVENT\":\"HyperGrid/DP_SITE_002/GW_SITE_002_000002/event\",\"AUTO_ENABLE\":false,\"SEND_EVENTS\":false,\"STOP_ENABLED\":false,\"RUN_SPEED\":5,\"OFFLINE_AFTER_MS\":10000,\"ROLL_RESET_DROP\":1,\"RESET_MAX_M\":100,\"REASON_DELAY_MS\":3000,\"STALE_FAST_MS\":15000,\"STALE_SLOW_MS\":35000,\"QMAX_EVENT\":1000,\"QMAX_DATA\":3000,\"S7\":{\"IP\":\"192.168.1.20\",\"PORT\":102,\"TSAP_L\":256,\"TSAP_R\":258,\"TIMEOUT_MS\":1500,\"SLOW_EVERY\":10},\"CORE\":{\"speed\":\"Line_Speed_Actual\",\"shift\":\"METER_SHIFT\",\"roll\":\"METER_BUNDLE_ROLL\",\"color\":\"METER_SHED_COLOR\"},\"VALUES\":[[\"Line_Speed_Actual\",2,\"fast\"],[\"WIDTH_8_ACT\",1,\"fast\"],[\"METER_SHIFT\",1,\"fast\"],[\"METER_BUNDLE_ROLL\",1,\"fast\"],[\"METER_SHED_COLOR\",1,\"fast\"],[\"WIDTH_8_SET\",1,\"slow\"],[\"CHAMBER_1_TEMP_ACT\",1,\"slow\"],[\"CHAMBER_2_TEMP_ACT\",1,\"slow\"],[\"CHAMBER_3_TEMP_ACT\",1,\"slow\"],[\"CHAMBER_4_TEMP_ACT\",1,\"slow\"],[\"CHAMBER_5_TEMP_ACT\",1,\"slow\"],[\"CHAMBER_6_TEMP_ACT\",1,\"slow\"],[\"CHAMBER_7_TEMP_ACT\",1,\"slow\"],[\"CHAMBER_1_TEMP_SET\",1,\"slow\"],[\"CHAMBER_2_TEMP_SET\",1,\"slow\"],[\"CHAMBER_3_TEMP_SET\",1,\"slow\"],[\"CHAMBER_4_TEMP_SET\",1,\"slow\"],[\"CHAMBER_5_TEMP_SET\",1,\"slow\"],[\"CHAMBER_6_TEMP_SET\",1,\"slow\"],[\"CHAMBER_7_TEMP_SET\",1,\"slow\"],[\"CIRC_FAN_SET_1\",0,\"slow\"],[\"CIRC_FAN_SET_2\",0,\"slow\"],[\"CIRC_FAN_SET_3\",0,\"slow\"],[\"CIRC_FAN_SET_4\",0,\"slow\"],[\"CIRC_FAN_SET_5\",0,\"slow\"],[\"CIRC_FAN_SET_6\",0,\"slow\"],[\"CIRC_FAN_SET_7\",0,\"slow\"],[\"CIRC_FAN_SET_8\",0,\"slow\"],[\"CIRC_FAN_ACT_1\",0,\"slow\"],[\"CIRC_FAN_ACT_2\",0,\"slow\"],[\"CIRC_FAN_ACT_3\",0,\"slow\"],[\"CIRC_FAN_ACT_4\",0,\"slow\"],[\"CIRC_FAN_ACT_5\",0,\"slow\"],[\"CIRC_FAN_ACT_6\",0,\"slow\"],[\"CIRC_FAN_ACT_7\",0,\"slow\"],[\"CIRC_FAN_ACT_8\",0,\"slow\"],[\"TENSION_ACT\",1,\"slow\"],[\"MOISTURE_ACT\",1,\"slow\"],[\"MOISTURE_SET\",1,\"slow\"],[\"MOISTURE_DWELL_S\",0,\"slow\"],[\"MOISTURE_THRESHOLD\",0,\"slow\"],[\"OVERFEED_TOP_SET\",1,\"slow\"],[\"OVERFEED_BOTTOM_SET\",1,\"slow\"],[\"ROLLER_62_SET\",1,\"slow\"],[\"ROLLER_63_SET\",1,\"slow\"],[\"ROLLER_67_SET\",1,\"slow\"],[\"ROLLER_23_SET\",1,\"slow\"],[\"PRODUCTION_SPEED_SET\",1,\"slow\"]],\"ALIAS\":{\"PRODUCTION_SPEED_SET\":\"PRODUCTION_SPEED_SET\",\"CHAMBER_1_TEMP_SET\":\"CHAMBER_1_TEMPERATURE_SET\",\"CHAMBER_1_TEMP_ACT\":\"CHAMBER_1_TEMPERATURE_ACT\",\"CHAMBER_2_TEMP_SET\":\"CHAMBER_2_TEMPERATURE_SET\",\"CHAMBER_2_TEMP_ACT\":\"CHAMBER_2_TEMPERATURE_ACT\",\"CHAMBER_3_TEMP_SET\":\"CHAMBER_3_TEMPERATURE_SET\",\"CHAMBER_3_TEMP_ACT\":\"CHAMBER_3_TEMPERATURE_ACT\",\"CHAMBER_4_TEMP_SET\":\"CHAMBER_4_TEMPERATURE_SET\",\"CHAMBER_4_TEMP_ACT\":\"CHAMBER_4_TEMPERATURE_ACT\",\"CHAMBER_5_TEMP_SET\":\"CHAMBER_5_TEMPERATURE_SET\",\"CHAMBER_5_TEMP_ACT\":\"CHAMBER_5_TEMPERATURE_ACT\",\"CHAMBER_6_TEMP_SET\":\"CHAMBER_6_TEMPERATURE_SET\",\"CHAMBER_6_TEMP_ACT\":\"CHAMBER_6_TEMPERATURE_ACT\",\"CHAMBER_7_TEMP_SET\":\"CHAMBER_7_TEMPERATURE_SET\",\"CHAMBER_7_TEMP_ACT\":\"CHAMBER_7_TEMPERATURE_ACT\",\"CIRC_FAN_SET_1\":\"CIRCULATION_FAN_SPEED_1_SET\",\"CIRC_FAN_ACT_1\":\"CIRCULATION_FAN_SPEED_1_ACT\",\"CIRC_FAN_SET_2\":\"CIRCULATION_FAN_SPEED_2_SET\",\"CIRC_FAN_ACT_2\":\"CIRCULATION_FAN_SPEED_2_ACT\",\"CIRC_FAN_SET_3\":\"CIRCULATION_FAN_SPEED_3_SET\",\"CIRC_FAN_ACT_3\":\"CIRCULATION_FAN_SPEED_3_ACT\",\"CIRC_FAN_SET_4\":\"CIRCULATION_FAN_SPEED_4_SET\",\"CIRC_FAN_ACT_4\":\"CIRCULATION_FAN_SPEED_4_ACT\",\"CIRC_FAN_SET_5\":\"CIRCULATION_FAN_SPEED_5_SET\",\"CIRC_FAN_ACT_5\":\"CIRCULATION_FAN_SPEED_5_ACT\",\"CIRC_FAN_SET_6\":\"CIRCULATION_FAN_SPEED_6_SET\",\"CIRC_FAN_ACT_6\":\"CIRCULATION_FAN_SPEED_6_ACT\",\"CIRC_FAN_SET_7\":\"CIRCULATION_FAN_SPEED_7_SET\",\"CIRC_FAN_ACT_7\":\"CIRCULATION_FAN_SPEED_7_ACT\",\"CIRC_FAN_SET_8\":\"CIRCULATION_FAN_SPEED_8_SET\",\"CIRC_FAN_ACT_8\":\"CIRCULATION_FAN_SPEED_8_ACT\"},\"VMAP\":{\"Line_Speed_Actual\":{\"d\":2,\"poll\":\"fast\"},\"WIDTH_8_ACT\":{\"d\":1,\"poll\":\"fast\"},\"METER_SHIFT\":{\"d\":1,\"poll\":\"fast\"},\"METER_BUNDLE_ROLL\":{\"d\":1,\"poll\":\"fast\"},\"METER_SHED_COLOR\":{\"d\":1,\"poll\":\"fast\"},\"WIDTH_8_SET\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_1_TEMP_ACT\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_2_TEMP_ACT\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_3_TEMP_ACT\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_4_TEMP_ACT\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_5_TEMP_ACT\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_6_TEMP_ACT\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_7_TEMP_ACT\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_1_TEMP_SET\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_2_TEMP_SET\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_3_TEMP_SET\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_4_TEMP_SET\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_5_TEMP_SET\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_6_TEMP_SET\":{\"d\":1,\"poll\":\"slow\"},\"CHAMBER_7_TEMP_SET\":{\"d\":1,\"poll\":\"slow\"},\"CIRC_FAN_SET_1\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_SET_2\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_SET_3\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_SET_4\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_SET_5\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_SET_6\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_SET_7\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_SET_8\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_1\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_2\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_3\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_4\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_5\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_6\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_7\":{\"d\":0,\"poll\":\"slow\"},\"CIRC_FAN_ACT_8\":{\"d\":0,\"poll\":\"slow\"},\"TENSION_ACT\":{\"d\":1,\"poll\":\"slow\"},\"MOISTURE_ACT\":{\"d\":1,\"poll\":\"slow\"},\"MOISTURE_SET\":{\"d\":1,\"poll\":\"slow\"},\"MOISTURE_DWELL_S\":{\"d\":0,\"poll\":\"slow\"},\"MOISTURE_THRESHOLD\":{\"d\":0,\"poll\":\"slow\"},\"OVERFEED_TOP_SET\":{\"d\":1,\"poll\":\"slow\"},\"OVERFEED_BOTTOM_SET\":{\"d\":1,\"poll\":\"slow\"},\"ROLLER_62_SET\":{\"d\":1,\"poll\":\"slow\"},\"ROLLER_63_SET\":{\"d\":1,\"poll\":\"slow\"},\"ROLLER_67_SET\":{\"d\":1,\"poll\":\"slow\"},\"ROLLER_23_SET\":{\"d\":1,\"poll\":\"slow\"},\"PRODUCTION_SPEED_SET\":{\"d\":1,\"poll\":\"slow\"}},\"BLOCKS\":[{\"id\":0,\"area\":\"DB\",\"db\":6,\"start\":204,\"len\":4,\"poll\":\"fast\"},{\"id\":1,\"area\":\"DB\",\"db\":12,\"start\":6,\"len\":4,\"poll\":\"fast\"},{\"id\":2,\"area\":\"DB\",\"db\":13,\"start\":6,\"len\":4,\"poll\":\"fast\"},{\"id\":3,\"area\":\"DB\",\"db\":14,\"start\":6,\"len\":4,\"poll\":\"fast\"},{\"id\":4,\"area\":\"DB\",\"db\":33,\"start\":8,\"len\":4,\"poll\":\"fast\"},{\"id\":5,\"area\":\"I\",\"db\":0,\"start\":6,\"len\":4,\"poll\":\"fast\"},{\"id\":6,\"area\":\"I\",\"db\":0,\"start\":30,\"len\":5,\"poll\":\"fast\"},{\"id\":7,\"area\":\"I\",\"db\":0,\"start\":84,\"len\":9,\"poll\":\"fast\"},{\"id\":8,\"area\":\"DB\",\"db\":3,\"start\":136,\"len\":28,\"poll\":\"slow\"},{\"id\":9,\"area\":\"DB\",\"db\":3,\"start\":180,\"len\":40,\"poll\":\"slow\"},{\"id\":10,\"area\":\"DB\",\"db\":6,\"start\":52,\"len\":88,\"poll\":\"slow\"},{\"id\":11,\"area\":\"DB\",\"db\":6,\"start\":200,\"len\":4,\"poll\":\"slow\"},{\"id\":12,\"area\":\"DB\",\"db\":6,\"start\":264,\"len\":4,\"poll\":\"slow\"},{\"id\":13,\"area\":\"DB\",\"db\":16,\"start\":12,\"len\":4,\"poll\":\"slow\"},{\"id\":14,\"area\":\"DB\",\"db\":23,\"start\":36,\"len\":4,\"poll\":\"slow\"},{\"id\":15,\"area\":\"DB\",\"db\":62,\"start\":2,\"len\":4,\"poll\":\"slow\"},{\"id\":16,\"area\":\"DB\",\"db\":63,\"start\":2,\"len\":4,\"poll\":\"slow\"},{\"id\":17,\"area\":\"DB\",\"db\":65,\"start\":2,\"len\":4,\"poll\":\"slow\"},{\"id\":18,\"area\":\"DB\",\"db\":66,\"start\":2,\"len\":4,\"poll\":\"slow\"},{\"id\":19,\"area\":\"DB\",\"db\":67,\"start\":2,\"len\":4,\"poll\":\"slow\"},{\"id\":20,\"area\":\"DB\",\"db\":72,\"start\":12,\"len\":4,\"poll\":\"slow\"}],\"REQS\":{\"fast\":[[0,1,2,3,4,5,6,7]],\"slow\":[[8,9,10,11,12,13,14],[15,16,17,18,19,20]]},\"TAGMAP\":{\"WIDTH_8_ACT\":{\"b\":0,\"o\":0,\"t\":\"real\",\"bit\":null},\"METER_BUNDLE_ROLL\":{\"b\":1,\"o\":0,\"t\":\"real\",\"bit\":null},\"METER_SHIFT\":{\"b\":2,\"o\":0,\"t\":\"real\",\"bit\":null},\"METER_SHED_COLOR\":{\"b\":3,\"o\":0,\"t\":\"real\",\"bit\":null},\"Line_Speed_Actual\":{\"b\":4,\"o\":0,\"t\":\"real\",\"bit\":null},\"ESTOP_DESK_INLET\":{\"b\":5,\"o\":0,\"t\":\"bit\",\"bit\":7},\"ESTOP_DESK_OUTLET\":{\"b\":5,\"o\":1,\"t\":\"bit\",\"bit\":0},\"STOP_PB_P1\":{\"b\":5,\"o\":2,\"t\":\"bit\",\"bit\":2},\"STOP_SCRAY_INLET\":{\"b\":5,\"o\":2,\"t\":\"bit\",\"bit\":1},\"STOP_SCRAY_DELIVERY\":{\"b\":5,\"o\":2,\"t\":\"bit\",\"bit\":0},\"SCRAY_INLET_TRACTION_DISTURB\":{\"b\":5,\"o\":3,\"t\":\"bit\",\"bit\":1},\"DC_LINK_MOTOR_PROT_ERROR\":{\"b\":6,\"o\":0,\"t\":\"bit\",\"bit\":0},\"EXHAUST1_DRIVE_TRIP\":{\"b\":6,\"o\":0,\"t\":\"bit\",\"bit\":1},\"EXHAUST2_DRIVE_TRIP\":{\"b\":6,\"o\":0,\"t\":\"bit\",\"bit\":3},\"BLOWER_1_TRIP\":{\"b\":6,\"o\":0,\"t\":\"bit\",\"bit\":5},\"BLOWER_2_TRIP\":{\"b\":6,\"o\":0,\"t\":\"bit\",\"bit\":6},\"BLOWER_3_TRIP\":{\"b\":6,\"o\":0,\"t\":\"bit\",\"bit\":7},\"BLOWER_4_TRIP\":{\"b\":6,\"o\":1,\"t\":\"bit\",\"bit\":0},\"BLOWER_5_TRIP\":{\"b\":6,\"o\":4,\"t\":\"bit\",\"bit\":0},\"BLOWER_6_TRIP\":{\"b\":6,\"o\":4,\"t\":\"bit\",\"bit\":1},\"BLOWER_7_TRIP\":{\"b\":6,\"o\":4,\"t\":\"bit\",\"bit\":2},\"BLOWER_8_TRIP\":{\"b\":6,\"o\":4,\"t\":\"bit\",\"bit\":3},\"ESTOP_MONTEX_INLET_LEFT\":{\"b\":7,\"o\":0,\"t\":\"bit\",\"bit\":0},\"ESTOP_MONTEX_INLET_RIGHT\":{\"b\":7,\"o\":0,\"t\":\"bit\",\"bit\":1},\"SAFETY_CHAIN_INLET_LEFT\":{\"b\":7,\"o\":0,\"t\":\"bit\",\"bit\":3},\"SAFETY_CHAIN_INLET_RIGHT\":{\"b\":7,\"o\":0,\"t\":\"bit\",\"bit\":4},\"FINGER_PROTECTION_OVERFEED\":{\"b\":7,\"o\":0,\"t\":\"bit\",\"bit\":2},\"ENTRY_GUARD_PINNING_LEFT\":{\"b\":7,\"o\":0,\"t\":\"bit\",\"bit\":5},\"AIR_PRESSURE_LOW\":{\"b\":7,\"o\":2,\"t\":\"bit\",\"bit\":5},\"CHAIN_TOO_LONG_LEFT\":{\"b\":7,\"o\":2,\"t\":\"bit\",\"bit\":6},\"CHAIN_TOO_LONG_RIGHT\":{\"b\":7,\"o\":2,\"t\":\"bit\",\"bit\":7},\"PULLCORD_MONTEX_1\":{\"b\":7,\"o\":8,\"t\":\"bit\",\"bit\":3},\"SAFETY_CHAIN_DELIVERY_LEFT\":{\"b\":7,\"o\":8,\"t\":\"bit\",\"bit\":6},\"SAFETY_CHAIN_DELIVERY_RIGHT\":{\"b\":7,\"o\":8,\"t\":\"bit\",\"bit\":7},\"STOP_PB_P3\":{\"b\":7,\"o\":8,\"t\":\"bit\",\"bit\":5},\"CHAMBER_1_TEMP_ACT\":{\"b\":8,\"o\":0,\"t\":\"real\",\"bit\":null},\"CHAMBER_2_TEMP_ACT\":{\"b\":8,\"o\":4,\"t\":\"real\",\"bit\":null},\"CHAMBER_3_TEMP_ACT\":{\"b\":8,\"o\":8,\"t\":\"real\",\"bit\":null},\"CHAMBER_4_TEMP_ACT\":{\"b\":8,\"o\":12,\"t\":\"real\",\"bit\":null},\"CHAMBER_5_TEMP_ACT\":{\"b\":8,\"o\":16,\"t\":\"real\",\"bit\":null},\"CHAMBER_6_TEMP_ACT\":{\"b\":8,\"o\":20,\"t\":\"real\",\"bit\":null},\"CHAMBER_7_TEMP_ACT\":{\"b\":8,\"o\":24,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_1\":{\"b\":9,\"o\":0,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_2\":{\"b\":9,\"o\":4,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_3\":{\"b\":9,\"o\":8,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_4\":{\"b\":9,\"o\":12,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_5\":{\"b\":9,\"o\":24,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_6\":{\"b\":9,\"o\":28,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_7\":{\"b\":9,\"o\":32,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_ACT_8\":{\"b\":9,\"o\":36,\"t\":\"real\",\"bit\":null},\"CHAMBER_1_TEMP_SET\":{\"b\":10,\"o\":0,\"t\":\"real\",\"bit\":null},\"CHAMBER_2_TEMP_SET\":{\"b\":10,\"o\":4,\"t\":\"real\",\"bit\":null},\"CHAMBER_3_TEMP_SET\":{\"b\":10,\"o\":8,\"t\":\"real\",\"bit\":null},\"CHAMBER_4_TEMP_SET\":{\"b\":10,\"o\":12,\"t\":\"real\",\"bit\":null},\"CHAMBER_5_TEMP_SET\":{\"b\":10,\"o\":16,\"t\":\"real\",\"bit\":null},\"CHAMBER_6_TEMP_SET\":{\"b\":10,\"o\":20,\"t\":\"real\",\"bit\":null},\"CHAMBER_7_TEMP_SET\":{\"b\":10,\"o\":24,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_1\":{\"b\":10,\"o\":40,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_2\":{\"b\":10,\"o\":44,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_3\":{\"b\":10,\"o\":48,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_4\":{\"b\":10,\"o\":52,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_5\":{\"b\":10,\"o\":56,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_6\":{\"b\":10,\"o\":60,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_7\":{\"b\":10,\"o\":64,\"t\":\"real\",\"bit\":null},\"CIRC_FAN_SET_8\":{\"b\":10,\"o\":68,\"t\":\"real\",\"bit\":null},\"MOISTURE_DWELL_S\":{\"b\":10,\"o\":72,\"t\":\"real\",\"bit\":null},\"MOISTURE_THRESHOLD\":{\"b\":10,\"o\":76,\"t\":\"real\",\"bit\":null},\"MOISTURE_SET\":{\"b\":10,\"o\":84,\"t\":\"real\",\"bit\":null},\"WIDTH_8_SET\":{\"b\":11,\"o\":0,\"t\":\"real\",\"bit\":null},\"PRODUCTION_SPEED_SET\":{\"b\":12,\"o\":0,\"t\":\"real\",\"bit\":null},\"TENSION_ACT\":{\"b\":13,\"o\":0,\"t\":\"real\",\"bit\":null},\"ROLLER_23_SET\":{\"b\":14,\"o\":0,\"t\":\"real\",\"bit\":null},\"ROLLER_62_SET\":{\"b\":15,\"o\":0,\"t\":\"real\",\"bit\":null},\"ROLLER_63_SET\":{\"b\":16,\"o\":0,\"t\":\"real\",\"bit\":null},\"OVERFEED_TOP_SET\":{\"b\":17,\"o\":0,\"t\":\"real\",\"bit\":null},\"OVERFEED_BOTTOM_SET\":{\"b\":18,\"o\":0,\"t\":\"real\",\"bit\":null},\"ROLLER_67_SET\":{\"b\":19,\"o\":0,\"t\":\"real\",\"bit\":null},\"MOISTURE_ACT\":{\"b\":20,\"o\":0,\"t\":\"real\",\"bit\":null}},\"BLOCK_TAGS\":{\"0\":[\"WIDTH_8_ACT\"],\"1\":[\"METER_BUNDLE_ROLL\"],\"2\":[\"METER_SHIFT\"],\"3\":[\"METER_SHED_COLOR\"],\"4\":[\"Line_Speed_Actual\"],\"5\":[\"ESTOP_DESK_INLET\",\"ESTOP_DESK_OUTLET\",\"STOP_PB_P1\",\"STOP_SCRAY_INLET\",\"STOP_SCRAY_DELIVERY\",\"SCRAY_INLET_TRACTION_DISTURB\"],\"6\":[\"DC_LINK_MOTOR_PROT_ERROR\",\"EXHAUST1_DRIVE_TRIP\",\"EXHAUST2_DRIVE_TRIP\",\"BLOWER_1_TRIP\",\"BLOWER_2_TRIP\",\"BLOWER_3_TRIP\",\"BLOWER_4_TRIP\",\"BLOWER_5_TRIP\",\"BLOWER_6_TRIP\",\"BLOWER_7_TRIP\",\"BLOWER_8_TRIP\"],\"7\":[\"ESTOP_MONTEX_INLET_LEFT\",\"ESTOP_MONTEX_INLET_RIGHT\",\"SAFETY_CHAIN_INLET_LEFT\",\"SAFETY_CHAIN_INLET_RIGHT\",\"FINGER_PROTECTION_OVERFEED\",\"ENTRY_GUARD_PINNING_LEFT\",\"AIR_PRESSURE_LOW\",\"CHAIN_TOO_LONG_LEFT\",\"CHAIN_TOO_LONG_RIGHT\",\"PULLCORD_MONTEX_1\",\"SAFETY_CHAIN_DELIVERY_LEFT\",\"SAFETY_CHAIN_DELIVERY_RIGHT\",\"STOP_PB_P3\"],\"8\":[\"CHAMBER_1_TEMP_ACT\",\"CHAMBER_2_TEMP_ACT\",\"CHAMBER_3_TEMP_ACT\",\"CHAMBER_4_TEMP_ACT\",\"CHAMBER_5_TEMP_ACT\",\"CHAMBER_6_TEMP_ACT\",\"CHAMBER_7_TEMP_ACT\"],\"9\":[\"CIRC_FAN_ACT_1\",\"CIRC_FAN_ACT_2\",\"CIRC_FAN_ACT_3\",\"CIRC_FAN_ACT_4\",\"CIRC_FAN_ACT_5\",\"CIRC_FAN_ACT_6\",\"CIRC_FAN_ACT_7\",\"CIRC_FAN_ACT_8\"],\"10\":[\"CHAMBER_1_TEMP_SET\",\"CHAMBER_2_TEMP_SET\",\"CHAMBER_3_TEMP_SET\",\"CHAMBER_4_TEMP_SET\",\"CHAMBER_5_TEMP_SET\",\"CHAMBER_6_TEMP_SET\",\"CHAMBER_7_TEMP_SET\",\"CIRC_FAN_SET_1\",\"CIRC_FAN_SET_2\",\"CIRC_FAN_SET_3\",\"CIRC_FAN_SET_4\",\"CIRC_FAN_SET_5\",\"CIRC_FAN_SET_6\",\"CIRC_FAN_SET_7\",\"CIRC_FAN_SET_8\",\"MOISTURE_DWELL_S\",\"MOISTURE_THRESHOLD\",\"MOISTURE_SET\"],\"11\":[\"WIDTH_8_SET\"],\"12\":[\"PRODUCTION_SPEED_SET\"],\"13\":[\"TENSION_ACT\"],\"14\":[\"ROLLER_23_SET\"],\"15\":[\"ROLLER_62_SET\"],\"16\":[\"ROLLER_63_SET\"],\"17\":[\"OVERFEED_TOP_SET\"],\"18\":[\"OVERFEED_BOTTOM_SET\"],\"19\":[\"ROLLER_67_SET\"],\"20\":[\"MOISTURE_ACT\"]},\"STOP\":[[\"ESTOP_DESK_INLET\",\"estop\",0],[\"ESTOP_DESK_OUTLET\",\"estop\",0],[\"ESTOP_MONTEX_INLET_LEFT\",\"estop\",0],[\"ESTOP_MONTEX_INLET_RIGHT\",\"estop\",0],[\"PULLCORD_MONTEX_1\",\"estop\",0],[\"SAFETY_CHAIN_INLET_LEFT\",\"safety\",0],[\"SAFETY_CHAIN_INLET_RIGHT\",\"safety\",0],[\"FINGER_PROTECTION_OVERFEED\",\"safety\",0],[\"ENTRY_GUARD_PINNING_LEFT\",\"safety\",0],[\"SAFETY_CHAIN_DELIVERY_LEFT\",\"safety\",0],[\"SAFETY_CHAIN_DELIVERY_RIGHT\",\"safety\",0],[\"DC_LINK_MOTOR_PROT_ERROR\",\"trip\",0],[\"EXHAUST1_DRIVE_TRIP\",\"trip\",0],[\"EXHAUST2_DRIVE_TRIP\",\"trip\",0],[\"BLOWER_1_TRIP\",\"trip\",0],[\"BLOWER_2_TRIP\",\"trip\",0],[\"BLOWER_3_TRIP\",\"trip\",0],[\"BLOWER_4_TRIP\",\"trip\",0],[\"BLOWER_5_TRIP\",\"trip\",0],[\"BLOWER_6_TRIP\",\"trip\",0],[\"BLOWER_7_TRIP\",\"trip\",0],[\"BLOWER_8_TRIP\",\"trip\",0],[\"AIR_PRESSURE_LOW\",\"air_chain\",0],[\"CHAIN_TOO_LONG_LEFT\",\"air_chain\",0],[\"CHAIN_TOO_LONG_RIGHT\",\"air_chain\",0],[\"SCRAY_INLET_TRACTION_DISTURB\",\"material\",0],[\"STOP_PB_P1\",\"operator_stop\",0],[\"STOP_PB_P3\",\"operator_stop\",0],[\"STOP_SCRAY_INLET\",\"operator_stop\",0],[\"STOP_SCRAY_DELIVERY\",\"operator_stop\",0]],\"STOPMAP\":{\"ESTOP_DESK_INLET\":{\"group\":\"estop\",\"active\":0},\"ESTOP_DESK_OUTLET\":{\"group\":\"estop\",\"active\":0},\"ESTOP_MONTEX_INLET_LEFT\":{\"group\":\"estop\",\"active\":0},\"ESTOP_MONTEX_INLET_RIGHT\":{\"group\":\"estop\",\"active\":0},\"PULLCORD_MONTEX_1\":{\"group\":\"estop\",\"active\":0},\"SAFETY_CHAIN_INLET_LEFT\":{\"group\":\"safety\",\"active\":0},\"SAFETY_CHAIN_INLET_RIGHT\":{\"group\":\"safety\",\"active\":0},\"FINGER_PROTECTION_OVERFEED\":{\"group\":\"safety\",\"active\":0},\"ENTRY_GUARD_PINNING_LEFT\":{\"group\":\"safety\",\"active\":0},\"SAFETY_CHAIN_DELIVERY_LEFT\":{\"group\":\"safety\",\"active\":0},\"SAFETY_CHAIN_DELIVERY_RIGHT\":{\"group\":\"safety\",\"active\":0},\"DC_LINK_MOTOR_PROT_ERROR\":{\"group\":\"trip\",\"active\":0},\"EXHAUST1_DRIVE_TRIP\":{\"group\":\"trip\",\"active\":0},\"EXHAUST2_DRIVE_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_1_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_2_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_3_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_4_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_5_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_6_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_7_TRIP\":{\"group\":\"trip\",\"active\":0},\"BLOWER_8_TRIP\":{\"group\":\"trip\",\"active\":0},\"AIR_PRESSURE_LOW\":{\"group\":\"air_chain\",\"active\":0},\"CHAIN_TOO_LONG_LEFT\":{\"group\":\"air_chain\",\"active\":0},\"CHAIN_TOO_LONG_RIGHT\":{\"group\":\"air_chain\",\"active\":0},\"SCRAY_INLET_TRACTION_DISTURB\":{\"group\":\"material\",\"active\":0},\"STOP_PB_P1\":{\"group\":\"operator_stop\",\"active\":0},\"STOP_PB_P3\":{\"group\":\"operator_stop\",\"active\":0},\"STOP_SCRAY_INLET\":{\"group\":\"operator_stop\",\"active\":0},\"STOP_SCRAY_DELIVERY\":{\"group\":\"operator_stop\",\"active\":0}}};\nglobal.set('cfg',cfg);\nglobal.set('publish_on',cfg.AUTO_ENABLE===true);\nflow.set('S',{online:false,everOnline:false,lastGood:0,offSince:0,backTs:0,ts:{},vals:{},valTs:{},bits:{},raw:{},\n run:null,stopTs:0,lastRunTs:0,lastRunSpeed:null,pendReason:false,\n shiftPrev:null,rollPrev:null,colorPrev:null,\n pendMtr:0,rollMtr:0,rollFull:false,offProduced:0,offEstimate:false,\n win:{start:Date.now(),runS:0,offS:0,errors:0,reads:0}});\nflow.set('N',{state:'down',pdu:240,inflight:null,queue:[],rx:null,ref:0,tick:0,fails:0,sessions:0,timeouts:0,nextTry:0,lastReply:0,itemErr:{},lastErr:null});\nflow.set('qe',[]);flow.set('qd',[]);\nnode.status({fill:'blue',shape:'dot',text:'config loaded'});\nreturn null;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 60,
+  "wires": [
+   []
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iPoll",
+  "type": "inject",
+  "name": "S7 poll 1 s",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "1",
+  "crontab": "",
+  "once": true,
+  "onceDelay": 3,
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 110,
+  "y": 140,
+  "wires": [
+   [
+    "fSched"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fSched",
+  "type": "function",
+  "name": "S7 scheduler (handshake + reads)",
+  "func": "function mkCR(l,r){return Buffer.from([3,0,0,22,17,0xe0,0,0,0,1,0,0xc0,1,10,0xc1,2,(l>>8)&255,l&255,0xc2,2,(r>>8)&255,r&255]);}\nfunction mkSetup(ref,pdu){var b=Buffer.alloc(25);b[0]=3;b.writeUInt16BE(25,2);b[4]=2;b[5]=0xf0;b[6]=0x80;b[7]=0x32;b[8]=1;b.writeUInt16BE(ref,11);b.writeUInt16BE(8,13);b[17]=0xf0;b.writeUInt16BE(1,19);b.writeUInt16BE(1,21);b.writeUInt16BE(pdu,23);return b;}\nfunction mkRead(ref,bls){var n=bls.length,pl=2+12*n,t=19+12*n,b=Buffer.alloc(t);b[0]=3;b.writeUInt16BE(t,2);b[4]=2;b[5]=0xf0;b[6]=0x80;b[7]=0x32;b[8]=1;b.writeUInt16BE(ref,11);b.writeUInt16BE(pl,13);b[17]=4;b[18]=n;var p=19;\n bls.forEach(function(bl){var a=bl.start*8;b[p]=0x12;b[p+1]=0x0a;b[p+2]=0x10;b[p+3]=0x02;b.writeUInt16BE(bl.len,p+4);b.writeUInt16BE(bl.area==='DB'?bl.db:0,p+6);b[p+8]=bl.area==='DB'?0x84:0x81;b[p+9]=(a>>16)&255;b[p+10]=(a>>8)&255;b[p+11]=a&255;p+=12;});return b;}\nvar cfg=global.get('cfg'),N=flow.get('N');\nif(!cfg||!N){return null;}\nvar now=Date.now(),Q=cfg.S7;\nfunction sendRead(r){var ref=(N.ref=(N.ref+1)&0xFFFF);var bls=r.map(function(i){return cfg.BLOCKS[i];});N.inflight={kind:'read',t:now,ref:ref,blocks:r};return {host:Q.IP,port:Q.PORT,payload:mkRead(ref,bls)};}\nif(N.inflight){\n if(now-N.inflight.t<Q.TIMEOUT_MS){return null;}\n N.timeouts++;N.fails++;N.inflight=null;N.state='down';N.queue=[];N.rx=null;\n N.lastErr='no reply (timeout) in state '+N.state;\n N.nextTry=now+(N.fails>3?5000:0);\n node.status({fill:'red',shape:'ring',text:'timeout, reconnecting ('+N.fails+')'});\n}\nif(N.state==='down'){\n if(now<N.nextTry){flow.set('N',N);return null;}\n N.state='cotp';N.inflight={kind:'cr',t:now};N.rx=null;\n flow.set('N',N);\n return {host:Q.IP,port:Q.PORT,reset:true,payload:mkCR(Q.TSAP_L,Q.TSAP_R)};\n}\nvar m=null;\nif(N.state==='ready'){\n N.tick++;\n if(N.queue.length===0){\n  cfg.REQS.fast.forEach(function(r){N.queue.push(r);});\n  if(N.tick%Q.SLOW_EVERY===0){cfg.REQS.slow.forEach(function(r){N.queue.push(r);});}\n }\n var r=N.queue.shift();\n if(r){m=sendRead(r);}\n}\nflow.set('N',N);\nreturn m;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 140,
+  "wires": [
+   [
+    "tcpPlc"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "tcpPlc",
+  "type": "tcp request",
+  "name": "PLC S7 (host/port from msg)",
+  "server": "",
+  "port": "",
+  "out": "sit",
+  "ret": "buffer",
+  "splitc": "0",
+  "newline": "",
+  "tls": "",
+  "x": 620,
+  "y": 140,
+  "wires": [
+   [
+    "fDec"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fDec",
+  "type": "function",
+  "name": "S7 decode",
+  "func": "function mkCR(l,r){return Buffer.from([3,0,0,22,17,0xe0,0,0,0,1,0,0xc0,1,10,0xc1,2,(l>>8)&255,l&255,0xc2,2,(r>>8)&255,r&255]);}\nfunction mkSetup(ref,pdu){var b=Buffer.alloc(25);b[0]=3;b.writeUInt16BE(25,2);b[4]=2;b[5]=0xf0;b[6]=0x80;b[7]=0x32;b[8]=1;b.writeUInt16BE(ref,11);b.writeUInt16BE(8,13);b[17]=0xf0;b.writeUInt16BE(1,19);b.writeUInt16BE(1,21);b.writeUInt16BE(pdu,23);return b;}\nfunction mkRead(ref,bls){var n=bls.length,pl=2+12*n,t=19+12*n,b=Buffer.alloc(t);b[0]=3;b.writeUInt16BE(t,2);b[4]=2;b[5]=0xf0;b[6]=0x80;b[7]=0x32;b[8]=1;b.writeUInt16BE(ref,11);b.writeUInt16BE(pl,13);b[17]=4;b[18]=n;var p=19;\n bls.forEach(function(bl){var a=bl.start*8;b[p]=0x12;b[p+1]=0x0a;b[p+2]=0x10;b[p+3]=0x02;b.writeUInt16BE(bl.len,p+4);b.writeUInt16BE(bl.area==='DB'?bl.db:0,p+6);b[p+8]=bl.area==='DB'?0x84:0x81;b[p+9]=(a>>16)&255;b[p+10]=(a>>8)&255;b[p+11]=a&255;p+=12;});return b;}\nvar cfg=global.get('cfg'),N=flow.get('N'),S=flow.get('S');\nif(!cfg||!N||!S){return null;}\nvar chunk=msg.payload;\nif(!Buffer.isBuffer(chunk)){return null;}\nvar now=Date.now(),Q=cfg.S7,vals=[],toTcp=null;\nvar rx=(N.rx&&N.rx.length)?Buffer.concat([N.rx,chunk]):chunk;\nfunction sendRead(r){var ref=(N.ref=(N.ref+1)&0xFFFF);var bls=r.map(function(i){return cfg.BLOCKS[i];});N.inflight={kind:'read',t:now,ref:ref,blocks:r};return {host:Q.IP,port:Q.PORT,payload:mkRead(ref,bls)};}\nfunction fail(why){N.state='down';N.inflight=null;N.queue=[];N.fails++;N.lastErr=why;N.nextTry=now+(N.fails>3?5000:0);S.win.errors++;node.warn('S7: '+why);}\nfunction handle(f){\n if(f[5]===0xd0){\n  if(N.state==='cotp'){N.state='setup';N.inflight={kind:'setup',t:now};toTcp={host:Q.IP,port:Q.PORT,payload:mkSetup(1,480)};}\n  return;\n }\n if(f[5]!==0xf0||f[7]!==0x32){return;}\n if(f[8]!==3){fail('unexpected S7 PDU type '+f[8]);return;}\n if(f[17]||f[18]){fail('S7 error class '+f[17]+' code '+f[18]);return;}\n var fcode=f[19];\n if(fcode===0xf0&&N.state==='setup'){\n  N.pdu=Math.min(f.readUInt16BE(25),480);N.state='ready';N.fails=0;N.sessions++;N.inflight=null;N.lastErr=null;\n  node.status({fill:'green',shape:'dot',text:'S7 connected, PDU '+N.pdu});\n  N.queue=[];cfg.REQS.fast.forEach(function(r){N.queue.push(r);});cfg.REQS.slow.forEach(function(r){N.queue.push(r);});\n  toTcp=sendRead(N.queue.shift());\n  return;\n }\n if(fcode===4&&N.inflight&&N.inflight.kind==='read'&&f.readUInt16BE(11)===N.inflight.ref){\n  var bl=N.inflight.blocks,n=f[20],p=21;\n  if(n!==bl.length){fail('item count '+n+' != '+bl.length);return;}\n  for(var i=0;i<n;i++){\n   var rc=f[p],ts=f[p+1],ln=f.readUInt16BE(p+2),nb=(ts===4||ts===3)?Math.ceil(ln/8):ln;\n   var id=bl[i];\n   if(rc!==0xFF){\n    if(N.itemErr[id]!==rc){N.itemErr[id]=rc;var b0=cfg.BLOCKS[id];node.warn('S7 read refused: '+b0.area+(b0.area==='DB'?b0.db+'.':'')+b0.start+' len '+b0.len+' code 0x'+rc.toString(16));}\n    S.win.errors++;p+=4;continue;\n   }\n   delete N.itemErr[id];\n   var data=f.slice(p+4,p+4+nb);\n   p+=4+nb+((nb%2&&i<n-1)?1:0);\n   (cfg.BLOCK_TAGS[String(id)]||[]).forEach(function(k){\n    var tg=cfg.TAGMAP[k],v;\n    if(tg.t==='real'){if(tg.o+4>data.length){return;}v=data.readFloatBE(tg.o);if(!isFinite(v)){return;}}\n    else if(tg.t==='int'){if(tg.o+2>data.length){return;}v=data.readInt16BE(tg.o);}\n    else{if(tg.o+1>data.length){return;}v=(data[tg.o]>>tg.bit)&1;}\n    vals.push({topic:k,payload:v});\n   });\n  }\n  N.inflight=null;N.fails=0;N.lastReply=now;\n  if(N.queue.length){toTcp=sendRead(N.queue.shift());}\n }\n}\nwhile(rx.length>=4){\n if(rx[0]!==3){rx=Buffer.alloc(0);break;}\n var len=rx.readUInt16BE(2);\n if(len<7||len>1000){rx=Buffer.alloc(0);break;}\n if(rx.length<len){break;}\n var f=rx.slice(0,len);rx=rx.slice(len);\n handle(f);\n}\nN.rx=rx;\nflow.set('N',N);flow.set('S',S);\nreturn [toTcp,vals];",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 860,
+  "y": 140,
+  "wires": [
+   [
+    "tcpPlc"
+   ],
+   [
+    "fCol"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fCol",
+  "type": "function",
+  "name": "collector (stop/start, counters, rolls)",
+  "func": "var cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nvar now=Date.now(),tag=msg.topic,raw=msg.payload,C=cfg.CORE,out=[];\nfunction iso(t){return t?new Date(t).toISOString():null;}\nfunction ev(type,data){out.push({payload:{deployment_id:cfg.DEPLOY,gateway_id:cfg.GW,event:type,timestamp:iso(now),data:data}});}\nfunction dlt(prev,cur){if(prev===null){return 0;}if(cur>=prev){return cur-prev;}if(prev-cur<0.5){return 0;}return (cur<=cfg.RESET_MAX_M)?cur:0;}\nfunction reasons(){var r=[];cfg.STOP.forEach(function(s){var b=S.bits[s[0]];if(b&&b.act){r.push({tag:s[0],group:s[1],since:iso(b.since)});}});return r;}\nvar v=Number(raw);\nif(raw===undefined||raw===null||!isFinite(v)){S.win.errors++;flow.set('S',S);return null;}\nS.win.reads++;\nvar spec=cfg.VMAP[tag];\nif(spec){S.vals[tag]=+v.toFixed(spec.d);S.valTs[tag]=now;}\nif(tag===C.speed||tag===C.shift||tag===C.roll){\n if(S.ts[tag]&&now-S.ts[tag]>cfg.OFFLINE_AFTER_MS&&!S.backTs){S.backTs=now;}\n S.lastGood=now;\n}\nif(tag===C.speed){\n var run=v>cfg.RUN_SPEED;\n if(S.run===null){S.run=run;}\n else if(run!==S.run){\n  if(!run){\n   S.stopTs=now;S.pendReason=true;\n   var r=reasons();\n   ev('machine_stop',{stop_time:iso(now),last_running_time:iso(S.lastRunTs),speed_before:S.lastRunSpeed,meter_shift:S.shiftPrev,meter_roll:S.rollPrev,reasons:r,priority_reason:r.length?r[0].tag:null});\n  }else{\n   ev('machine_start',{start_time:iso(now),stop_time:iso(S.stopTs),downtime_s:S.stopTs?Math.round((now-S.stopTs)/1000):null,meter_shift:S.shiftPrev});\n  }\n  S.run=run;\n }\n if(run){S.lastRunTs=now;S.lastRunSpeed=v;}\n}\nelse if(tag===C.shift){\n var drop=S.shiftPrev!==null&&v<S.shiftPrev-0.5;\n var rst=drop&&v<=cfg.RESET_MAX_M;\n var d=dlt(S.shiftPrev,v);\n var gap=S.ts[tag]&&(now-S.ts[tag])>cfg.OFFLINE_AFTER_MS;\n S.pendMtr+=d;S.rollMtr+=d;\n if(gap){S.offProduced+=d;if(rst){S.offEstimate=true;}}\n if(rst){ev('shift_counter_reset',{counter_before_reset:S.shiftPrev,counter_after_reset:v});}\n else if(drop){ev('counter_anomaly',{counter:'METER_SHIFT',value_before:S.shiftPrev,value_after:v,note:'fell back but not to near zero; no production counted for this step'});}\n S.shiftPrev=v;\n}\nelse if(tag===C.roll){\n if(S.rollPrev!==null&&v<S.rollPrev-cfg.ROLL_RESET_DROP){\n  ev('roll_complete',{counter_before_reset:S.rollPrev,counter_after_reset:v,roll_length_m:+S.rollMtr.toFixed(2),partial:!S.rollFull,last_poll_time:iso(S.ts[tag])});\n  S.rollMtr=0;S.rollFull=true;\n }\n S.rollPrev=v;\n}\nelse if(tag===C.color){\n if(S.colorPrev!==null&&v<S.colorPrev-cfg.ROLL_RESET_DROP){ev('shade_change',{counter_before_reset:S.colorPrev,counter_after_reset:v,last_poll_time:iso(S.ts[tag])});}\n S.colorPrev=v;\n}\nelse if(cfg.STOPMAP[tag]){\n S.raw[tag]=v;\n if(cfg.STOP_ENABLED){\n  var act=(v===cfg.STOPMAP[tag].active)?1:0;\n  var b=S.bits[tag];\n  if(!b||b.act!==act){S.bits[tag]={act:act,since:now};}\n }\n}\nS.ts[tag]=now;\nflow.set('S',S);\nreturn out.length?[out]:null;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 860,
+  "y": 240,
+  "wires": [
+   [
+    "fEv"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iTick",
+  "type": "inject",
+  "name": "1s tick",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "1",
+  "crontab": "",
+  "once": true,
+  "onceDelay": 5,
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 1100,
+  "y": 60,
+  "wires": [
+   [
+    "fTick"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fTick",
+  "type": "function",
+  "name": "1s: PLC online/offline + stop reasons",
+  "func": "var cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nvar now=Date.now(),w=S.win,out=[];\nfunction iso(t){return t?new Date(t).toISOString():null;}\nfunction ev(type,data){out.push({payload:{deployment_id:cfg.DEPLOY,gateway_id:cfg.GW,event:type,timestamp:iso(now),data:data}});}\nfunction reasons(){var r=[];cfg.STOP.forEach(function(s){var b=S.bits[s[0]];if(b&&b.act){r.push({tag:s[0],group:s[1],since:iso(b.since)});}});return r;}\nvar was=S.online;\nS.online=S.lastGood>0&&(now-S.lastGood)<=cfg.OFFLINE_AFTER_MS;\nif(was&&!S.online){\n S.offSince=S.lastGood;S.offProduced=0;S.offEstimate=false;S.backTs=0;\n ev('plc_offline',{last_good_read_time:iso(S.lastGood),meter_shift_last_good:S.shiftPrev,meter_roll_last_good:S.rollPrev,speed_last_good:S.vals[cfg.CORE.speed],was_running:S.run});\n S.run=null;\n}\nif(!was&&S.online){\n if(S.everOnline){\n  var back=S.backTs||now;\n  ev('plc_online',{offline_start:iso(S.offSince),offline_end:iso(back),offline_s:Math.round((back-S.offSince)/1000),meter_shift_now:S.shiftPrev,produced_while_offline_m:+S.offProduced.toFixed(2),estimate:S.offEstimate});\n }\n S.everOnline=true;S.backTs=0;S.offProduced=0;S.offEstimate=false;\n}\nif(!S.online){w.offS++;}else if(S.run===true){w.runS++;}\nif(S.pendReason&&S.stopTs&&now-S.stopTs>=cfg.REASON_DELAY_MS){\n S.pendReason=false;\n var r=reasons();\n if(r.length){ev('stop_reasons',{stop_time:iso(S.stopTs),reasons:r,priority_reason:r[0].tag});}\n}\nflow.set('S',S);\nreturn out.length?[out]:null;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1330,
+  "y": 60,
+  "wires": [
+   [
+    "fEv"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fEv",
+  "type": "function",
+  "name": "event hub (queue + log)",
+  "func": "var cfg=global.get('cfg');\nif(!cfg){return null;}\nvar e=msg.payload,now=Date.now();\nvar ist=new Date(now+19800000),ymd=ist.toISOString().slice(0,10).replace(/-/g,'');\nvar on=global.get('publish_on')===true,up=flow.get('mqttUp')===true;\nvar qe=flow.get('qe')||[],qd=flow.get('qd')||[];\nvar m={topic:cfg.TOPIC_EVENT,payload:e,qos:1};\nvar send=null;\nvar pub=on&&cfg.SEND_EVENTS===true;\nif(pub){\n if(up&&qe.length===0&&qd.length===0){send=m;}\n else{qe.push(m);if(qe.length>cfg.QMAX_EVENT){qe.shift();}flow.set('qe',qe);}\n}\nnode.status({fill:pub?(up?'green':'red'):'grey',shape:'dot',text:(pub?(up?'live':'queued '+qe.length):'local only')+' | '+e.event});\nreturn [send,{topic:pub?'EVENT':'EVENT (local only - not sent)',payload:e},{filename:cfg.LOGDIR+'events_'+ymd+'.jsonl',payload:JSON.stringify(e)+'\\n'}];",
+  "outputs": 3,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1600,
+  "y": 140,
+  "wires": [
+   [
+    "mOut"
+   ],
+   [
+    "dEv"
+   ],
+   [
+    "fLog"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "dEv",
+  "type": "debug",
+  "name": "EVENT",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "true",
+  "targetType": "full",
+  "statusVal": "",
+  "statusType": "auto",
+  "x": 1850,
+  "y": 100,
+  "wires": [],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iSum",
+  "type": "inject",
+  "name": "telemetry period",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "30",
+  "crontab": "",
+  "once": true,
+  "onceDelay": 20,
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 1100,
+  "y": 260,
+  "wires": [
+   [
+    "fSum"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fSum",
+  "type": "function",
+  "name": "telemetry (preview or send)",
+  "func": "var cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nvar now=Date.now(),w=S.win;\nvar ist=new Date(now+19800000),ymd=ist.toISOString().slice(0,10).replace(/-/g,'');\nvar on=global.get('publish_on')===true,up=flow.get('mqttUp')===true;\nvar data={};\nfunction put(k,v){if(typeof v==='number'&&isFinite(v)){data[k]=v;}}\nif(S.online){\n cfg.VALUES.forEach(function(x){\n  var t=x[0],ts=S.valTs[t];\n  if(ts===undefined){return;}\n  if(now-ts>(x[2]==='fast'?cfg.STALE_FAST_MS:cfg.STALE_SLOW_MS)){return;}\n  put(cfg.ALIAS[t]||t,S.vals[t]);\n });\n}\nif(S.online||S.pendMtr>0){put(cfg.ALIAS.Meter_Delta||'Meter_Delta',+S.pendMtr.toFixed(2));}\nput('Plc_online',S.online?1:0);\nput('Plc_offline_time_delta',w.offS);put('Running_time_delta',w.runS);\nvar rec={deviceId:cfg.GW,deployment_id:cfg.DEPLOY,gateway_id:cfg.GW,data:data};if(cfg.SEND_TS){rec.timestamp=now;rec.client_id=cfg.CLIENT;}\nvar logRec={logged_at:new Date(now).toISOString(),sent:on,window_s:Math.round((now-w.start)/1000),reads:w.reads,errors:w.errors,payload:rec};\nS.win={start:now,runS:0,offS:0,errors:0,reads:0};\nS.pendMtr=0;\nflow.set('S',S);\nvar send=null;\nif(on){\n var qe=flow.get('qe')||[],qd=flow.get('qd')||[];\n var m={topic:cfg.TOPIC_DATA,payload:rec,qos:1};\n if(up&&qe.length===0&&qd.length===0){send=m;}\n else{qd.push(m);if(qd.length>cfg.QMAX_DATA){qd.shift();}flow.set('qd',qd);}\n}\nnode.status({fill:on?(up?'green':'red'):'grey',shape:'dot',text:(on?(up?'SENT ':'QUEUED '):'PREVIEW only ')+Object.keys(data).length+' fields'});\nreturn [send,{topic:on?'TELEMETRY':'TELEMETRY (preview - not sent)',payload:rec},{filename:cfg.LOGDIR+'stenter_'+ymd+'.jsonl',payload:JSON.stringify(logRec)+'\\n'}];",
+  "outputs": 3,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1330,
+  "y": 260,
+  "wires": [
+   [
+    "mOut"
+   ],
+   [
+    "dPay"
+   ],
+   [
+    "fLog"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "dPay",
+  "type": "debug",
+  "name": "TELEMETRY",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "true",
+  "targetType": "full",
+  "statusVal": "",
+  "statusType": "auto",
+  "x": 1850,
+  "y": 260,
+  "wires": [],
+  "z": "stenterOee"
+ },
+ {
+  "id": "mOut",
+  "type": "mqtt out",
+  "name": "AWS Publish Stenter",
+  "topic": "",
+  "qos": "1",
+  "retain": "",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "87987c695578cbf3",
+  "x": 1870,
+  "y": 180,
+  "wires": [],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fLog",
+  "type": "file",
+  "name": "local log (append)",
+  "filename": "",
+  "appendNewline": false,
+  "createDir": true,
+  "overwriteFile": "false",
+  "encoding": "none",
+  "x": 1870,
+  "y": 340,
+  "wires": [
+   []
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "sMq",
+  "type": "status",
+  "name": "mqtt status",
+  "scope": [
+   "mOut"
+  ],
+  "x": 1100,
+  "y": 420,
+  "wires": [
+   [
+    "fUp"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fUp",
+  "type": "function",
+  "name": "MQTT up/down",
+  "func": "var up=!!(msg.status&&msg.status.fill==='green');\nflow.set('mqttUp',up);\nnode.status({fill:up?'green':'red',shape:'dot',text:up?'MQTT connected':'MQTT not connected'});\nreturn null;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1330,
+  "y": 420,
+  "wires": [
+   []
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iFlush",
+  "type": "inject",
+  "name": "flush queue 2 s",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "2",
+  "crontab": "",
+  "once": true,
+  "onceDelay": 10,
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 1100,
+  "y": 500,
+  "wires": [
+   [
+    "fFlush"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fFlush",
+  "type": "function",
+  "name": "replay queued (events first)",
+  "func": "var on=global.get('publish_on')===true,up=flow.get('mqttUp')===true;\nvar qe=flow.get('qe')||[],qd=flow.get('qd')||[];\nif(!on||!up||(!qe.length&&!qd.length)){return null;}\nvar batch=qe.splice(0,25);\nif(batch.length<25){batch=batch.concat(qd.splice(0,25-batch.length));}\nflow.set('qe',qe);flow.set('qd',qd);\nnode.status({fill:'yellow',shape:'dot',text:'replayed '+batch.length+' | left events '+qe.length+', data '+qd.length});\nreturn [batch];",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1330,
+  "y": 500,
+  "wires": [
+   [
+    "mOut"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iOn",
+  "type": "inject",
+  "name": "ENABLE publishing",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": false,
+  "onceDelay": 0.1,
+  "topic": "on",
+  "payload": "",
+  "payloadType": "date",
+  "x": 1100,
+  "y": 580,
+  "wires": [
+   [
+    "fGate"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iOff",
+  "type": "inject",
+  "name": "DISABLE publishing",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": false,
+  "onceDelay": 0.1,
+  "topic": "off",
+  "payload": "",
+  "payloadType": "date",
+  "x": 1100,
+  "y": 630,
+  "wires": [
+   [
+    "fGate"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fGate",
+  "type": "function",
+  "name": "set publish gate",
+  "func": "var on=(msg.topic==='on');\nglobal.set('publish_on',on);\nnode.status(on?{fill:'green',shape:'dot',text:'publishing ENABLED'}:{fill:'grey',shape:'ring',text:'publishing DISABLED'});\nreturn null;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1330,
+  "y": 605,
+  "wires": [
+   []
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "hNow",
+  "type": "http in",
+  "name": "GET /stenter_now",
+  "url": "/stenter_now",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 110,
+  "y": 340,
+  "wires": [
+   [
+    "fNow"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fNow",
+  "type": "function",
+  "name": "current values + S7 status",
+  "func": "var cfg=global.get('cfg')||{},S=flow.get('S')||{},N=flow.get('N')||{};\nvar age={};Object.keys(S.valTs||{}).forEach(function(k){age[k]=Math.round((Date.now()-S.valTs[k])/1000);});\nmsg.payload={publish_enabled:global.get('publish_on')===true,mqtt_up:flow.get('mqttUp')===true,\n plc_online:S.online,running:S.run,s7:{state:N.state,pdu:N.pdu,sessions:N.sessions,timeouts:N.timeouts,fails:N.fails,last_error:N.lastErr,item_errors:N.itemErr},\n queued:{events:(flow.get('qe')||[]).length,data:(flow.get('qd')||[]).length},\n stop_reasons_enabled:cfg.STOP_ENABLED,stop_input_raw:S.raw,values:S.vals,value_age_s:age,window:S.win};\nmsg.headers={'Content-Type':'application/json'};msg.statusCode=200;\nreturn msg;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 340,
+  "wires": [
+   [
+    "hRes"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "hRes",
+  "type": "http response",
+  "name": "",
+  "statusCode": "",
+  "headers": {},
+  "x": 600,
+  "y": 340,
+  "wires": [],
+  "z": "stenterOee"
+ },
+ {
+  "id": "iPurge",
+  "type": "inject",
+  "name": "daily 00:01 purge",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "01 00 * * *",
+  "once": false,
+  "onceDelay": 0.1,
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 1100,
+  "y": 710,
+  "wires": [
+   [
+    "fPurge"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fPurge",
+  "type": "function",
+  "name": "files older than 15 days",
+  "func": "var cfg=global.get('cfg');\nif(!cfg){return null;}\nvar d=new Date(Date.now()+19800000-15*86400000);\nvar ymd=d.toISOString().slice(0,10).replace(/-/g,'');\nreturn [['stenter','events'].map(function(n){return {filename:cfg.LOGDIR+n+'_'+ymd+'.jsonl'};})];",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1330,
+  "y": 710,
+  "wires": [
+   [
+    "fDel"
+   ]
+  ],
+  "z": "stenterOee"
+ },
+ {
+  "id": "fDel",
+  "type": "file",
+  "name": "delete old file",
+  "filename": "",
+  "appendNewline": false,
+  "createDir": false,
+  "overwriteFile": "delete",
+  "encoding": "none",
+  "x": 1600,
+  "y": 710,
+  "wires": [
+   []
+  ],
+  "z": "stenterOee"
+ }
+]

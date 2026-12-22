@@ -1,0 +1,330 @@
+[
+    {
+        "id": "rm_sng_gw_tab",
+        "type": "tab",
+        "label": "Singeing - Length_Delta (gateway)",
+        "disabled": false,
+        "info": "Put your 2 edge get nodes (data points Machine_Actual_Speed_HMI and Actual_Length_Meter_Totalizer) in front of the two Change nodes. Edit only the CONFIG node + broker/TLS."
+    },
+    {
+        "id": "rm_sng_gw_inj_cfg",
+        "type": "inject",
+        "z": "rm_sng_gw_tab",
+        "name": "load config",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 120,
+        "y": 60,
+        "wires": [
+            [
+                "rm_sng_gw_cfg"
+            ]
+        ]
+    },
+    {
+        "id": "rm_sng_gw_cfg",
+        "type": "function",
+        "z": "rm_sng_gw_tab",
+        "name": "CONFIG (edit here only)",
+        "func": "// ================= CONFIG (edit only this node) =================\nvar cfg = {\n  // IDs (fill when gateway is created in FAQTIS; not needed for the debug test)\n  DEPLOY: 'DP_SITE_002',\n  GW: 'GW_SITE_002_000001',\n  TOPIC: 'HyperGrid/DP_SITE_002/GW_SITE_002_000001/data',\n\n  // Where to find the values inside the subscribed JSON (dot path).\n  // Paste one debug message from the \"SUB RAW\" node and correct these.\n  SRC_SPEED: 'Machine_Actual_Speed_HMI',  // m/min in the incoming JSON\n  SRC_TOTAL: 'Actual_Length_Meter_Totalizer',   // metres in the incoming JSON\n  SPEED_SCALE: 1,                   // e.g. 0.1 if PLC sends 125 for 12.5 m/min\n  TOTAL_SCALE: 1,                   // e.g. 0.1 if totalizer is in decimetres\n\n  // Output tag names (must match FAQTIS reference names exactly)\n  OUT_DELTA: 'Length_Delta',   // the ONLY tag published: metres produced in the window\n  DELTA_SOURCE: 'totalizer',   // 'totalizer' = increase of the totalizer (recommended) | 'speed' = line speed x time\n\n  STALE_MS: 60000,       // data point older than this = no data\n  RUN_SPEED: 5,          // m/min; at or above this the machine counts as running (same as the FAQTIS downtime rule)\n  SEND_WHEN_IDLE: false, // false = PRODUCTION: send only while running.  true = TEST: also send zeros when idle\n  MAX_SPEED: 300,        // m/min; readings above are ignored\n  MAX_GAP_MS: 75000,     // ignore a report interval longer than this (source normally reports every 30 s)\n  TOTAL_ROLLOVER: 0,     // 0 = counter reset to zero (delta = new value); else rollover value, e.g. 65536 or 4294967296\n  MAX_TOTAL_STEP: 500    // metres; a single jump above this is treated as a glitch / re-base (no delta)\n};\nflow.set('cfg', cfg);\nflow.set('S', null);   // calc state is rebuilt on deploy\nnode.status({fill:'blue', shape:'dot', text:'config loaded'});\nreturn null;\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rm_sng_gw_t_sp",
+        "type": "change",
+        "z": "rm_sng_gw_tab",
+        "name": "topic = speed data point",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "Machine_Actual_Speed_HMI",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 590,
+        "y": 120,
+        "wires": [
+            [
+                "rm_sng_gw_collect"
+            ]
+        ]
+    },
+    {
+        "id": "rm_sng_gw_t_tot",
+        "type": "change",
+        "z": "rm_sng_gw_tab",
+        "name": "topic = totalizer data point",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "Actual_Length_Meter_Totalizer",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 600,
+        "y": 180,
+        "wires": [
+            [
+                "rm_sng_gw_collect"
+            ]
+        ]
+    },
+    {
+        "id": "rm_sng_gw_tick",
+        "type": "inject",
+        "z": "rm_sng_gw_tab",
+        "name": "every 30 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "",
+        "topic": "__tick__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 260,
+        "y": 240,
+        "wires": [
+            [
+                "rm_sng_gw_collect"
+            ]
+        ]
+    },
+    {
+        "id": "rm_sng_gw_collect",
+        "type": "function",
+        "z": "rm_sng_gw_tab",
+        "name": "Collect latest values",
+        "func": "// Gateway source: edge get values come in with msg.topic = data point name (set by the Change nodes).\n// Every 30 s (tick) the latest values are handed to the delta calc as one report. No edits needed.\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nvar c = flow.get('latest') || {};\nvar now = Date.now();\nif (msg.topic === cfg.SRC_SPEED || msg.topic === cfg.SRC_TOTAL) {\n  var n = Number(msg.payload);\n  if (typeof msg.payload !== 'boolean' && msg.payload !== '' && msg.payload !== null && isFinite(n)) { c[msg.topic] = { v: n, ts: now }; flow.set('latest', c); }\n  return null;\n}\nif (msg.topic !== '__tick__') { return null; }\nfunction get(k, sc) { var e = c[k]; return (e && (now - e.ts) <= cfg.STALE_MS) ? e.v * sc : null; }\nvar sp = get(cfg.SRC_SPEED, cfg.SPEED_SCALE), tot = get(cfg.SRC_TOTAL, cfg.TOTAL_SCALE);\nnode.status({ fill: (sp !== null && tot !== null) ? 'green' : 'red', shape: 'dot', text: 'spd ' + (sp === null ? 'NO DATA' : sp) + ' | tot ' + (tot === null ? 'NO DATA' : tot) });\nif (sp === null && tot === null) { return null; }\nreturn { topic: 'report', payload: { speed: sp, total: tot } };\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 850,
+        "y": 180,
+        "wires": [
+            [
+                "rm_sng_gw_calc"
+            ]
+        ]
+    },
+    {
+        "id": "rm_sng_gw_calc",
+        "type": "function",
+        "z": "rm_sng_gw_tab",
+        "name": "Delta meter calc",
+        "func": "// Delta metres per source report (30 s). One output per incoming report. No edits needed.\nvar cfg = flow.get('cfg');\nif (!cfg || msg.topic !== 'report') { return null; }\nvar now = Date.now();\nvar S = flow.get('S') || { sp: null, tot: null, ts: 0, prevSp: null };\nvar sp = msg.payload.speed, tot = msg.payload.total;\nfunction r2(x) { return Math.round(x * 100) / 100; }\n\nvar first = (S.ts === 0), dt = now - S.ts;\nvar gapOk = !first && dt <= cfg.MAX_GAP_MS;\nvar data = {}, chk = { dt_s: first ? null : r2(dt / 1000), speed: sp, totalizer: tot, note: '' };\n\n// ---- speed x time (trapezoid between this and previous report) ----\nif (sp !== null && sp >= 0 && sp <= cfg.MAX_SPEED) {\n  if (gapOk && S.sp !== null) { chk.m_from_speed = r2((S.sp + sp) / 2 * dt / 60000); }\n  S.sp = sp;\n} else { S.sp = null; chk.note += 'BAD/MISSING SPEED '; }\n\n// ---- totalizer increase ----\nif (tot !== null && tot >= 0) {\n  if (S.tot !== null) {\n    var d = tot - S.tot;\n    if (d < 0) { d = cfg.TOTAL_ROLLOVER > 0 ? (cfg.TOTAL_ROLLOVER - S.tot) + tot : tot; chk.note += 'RESET '; }\n    if (d > cfg.MAX_TOTAL_STEP) { d = 0; chk.note += 'JUMP-IGNORED '; }\n    chk.m_from_totalizer = r2(d);\n  }\n  S.tot = tot;\n} else { S.tot = null; chk.note += 'BAD/MISSING TOTALIZER '; }\n\nif (chk.m_from_speed !== undefined && chk.m_from_totalizer !== undefined) {\n  chk.diff_m = r2(chk.m_from_speed - chk.m_from_totalizer);\n  chk.diff_pct = chk.m_from_totalizer > 0 ? r2(chk.diff_m / chk.m_from_totalizer * 100) : null;\n}\n// running = speed at/above RUN_SPEED now or in the previous report (so the last metres before a stop are still sent), or totalizer moved\nvar prevSp = S.prevSp;\nvar running = (sp !== null && sp >= cfg.RUN_SPEED) || (prevSp !== null && prevSp !== undefined && prevSp >= cfg.RUN_SPEED) || (chk.m_from_totalizer !== undefined && chk.m_from_totalizer > 0);\nS.prevSp = sp;\nvar chosen = (cfg.DELTA_SOURCE === 'speed') ? chk.m_from_speed : chk.m_from_totalizer;\nif (chosen !== undefined) { data[cfg.OUT_DELTA] = chosen; }\nchk.running = running;\nS.ts = now;\nflow.set('S', S);\n\nnode.status({ fill: chk.note ? 'yellow' : 'green', shape: 'dot',\n  text: 'spd ' + (chk.m_from_speed === undefined ? '-' : chk.m_from_speed) + ' m | tot ' + (chk.m_from_totalizer === undefined ? '-' : chk.m_from_totalizer) + ' m ' + chk.note });\nif (Object.keys(data).length === 0 || (!running && !cfg.SEND_WHEN_IDLE)) { return [null, { topic: 'CHECK', payload: chk }]; }\nreturn [{ topic: cfg.TOPIC, payload: { deployment_id: cfg.DEPLOY, gateway_id: cfg.GW, data: data } }, { topic: 'CHECK', payload: chk }];\n",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1080,
+        "y": 180,
+        "wires": [
+            [
+                "rm_sng_gw_dbg_pl",
+                "rm_sng_gw_mqtt"
+            ],
+            [
+                "rm_sng_gw_dbg_chk"
+            ]
+        ]
+    },
+    {
+        "id": "rm_sng_gw_mqtt",
+        "type": "mqtt out",
+        "z": "rm_sng_gw_tab",
+        "name": "AWS Publish",
+        "topic": "HyperGrid/DP_SITE_002/GW_SITE_002_000001/data",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "rm_sng_gw_broker",
+        "x": 1330,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "rm_sng_gw_dbg_pl",
+        "type": "debug",
+        "z": "rm_sng_gw_tab",
+        "name": "PAYLOAD (published)",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1340,
+        "y": 190,
+        "wires": []
+    },
+    {
+        "id": "rm_sng_gw_dbg_chk",
+        "type": "debug",
+        "z": "rm_sng_gw_tab",
+        "name": "CHECK speed vs totalizer",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1350,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "fd402df20a058286",
+        "type": "edge get node",
+        "z": "rm_sng_gw_tab",
+        "name": "Machine_Actual_Speed_HMI",
+        "nodeid": "Machine_Actual_Speed_HMI",
+        "datatype": "STRING",
+        "x": 310,
+        "y": 120,
+        "wires": [
+            [
+                "rm_sng_gw_t_sp"
+            ]
+        ]
+    },
+    {
+        "id": "51ac9086496c6cfb",
+        "type": "edge get node",
+        "z": "rm_sng_gw_tab",
+        "name": "Actual_Length_Meter_Totalizer",
+        "nodeid": "Actual_Length_Meter_Totalizer",
+        "datatype": "STRING",
+        "x": 340,
+        "y": 180,
+        "wires": [
+            [
+                "rm_sng_gw_t_tot"
+            ]
+        ]
+    },
+    {
+        "id": "359930e8ad55cbc7",
+        "type": "inject",
+        "z": "rm_sng_gw_tab",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 90,
+        "y": 120,
+        "wires": [
+            [
+                "fd402df20a058286",
+                "51ac9086496c6cfb"
+            ]
+        ]
+    },
+    {
+        "id": "rm_sng_gw_broker",
+        "type": "mqtt-broker",
+        "name": "AWS IoT",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "rm_sng_gw_tls",
+        "clientid": "GW_SITE_002_000001-nr",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "rm_sng_gw_tls",
+        "type": "tls-config",
+        "name": "AWS IoT Core",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    }
+]

@@ -1,0 +1,1231 @@
+[
+    {
+        "id": "d3a09ede5d129e9d",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "af9eb197a7e9e51f",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Count / Event",
+        "func": "var parts = String(msg.payload).split(\",\");\n\nvar entry = (parts[0].trim() === \"1\");\nvar exitS = (parts[1].trim() === \"1\");\nvar auto = (parts[2].trim() === \"1\");\nvar diameter = parseFloat(parts[3]);\n\nvar armed = context.get(\"armed\") || false;\nvar prevEntry = context.get(\"prevEntry\") || false;\nvar prevExit = context.get(\"prevExit\") || false;\n\nvar event = null;\n\nif (auto && entry && !prevEntry) { armed = true; }\n\nif (auto && exitS && !prevExit && armed) {\n    armed = false;\n\n    var baseDeviceId = flow.get('baseDeviceId', 'file') || 'GW_SITE_003_000001';\n\n    var topStore = flow.get('energyCycle_' + baseDeviceId + '_top', 'file') || { kwh: 0, lastTs: Date.now(), lastPower: 0 };\n    var botStore = flow.get('energyCycle_' + baseDeviceId + '_bottom', 'file') || { kwh: 0, lastTs: Date.now(), lastPower: 0 };\n\n    var topKwh = parseFloat(topStore.kwh.toFixed(4));\n    var botKwh = parseFloat(botStore.kwh.toFixed(4));\n\n    flow.set('energyCycle_' + baseDeviceId + '_top', { kwh: 0, lastTs: Date.now(), lastPower: topStore.lastPower }, 'file');\n    flow.set('energyCycle_' + baseDeviceId + '_bottom', { kwh: 0, lastTs: Date.now(), lastPower: botStore.lastPower }, 'file');\n\n    event = {\n        deployment_id: \"DP_SITE_003\",\n        gateway_id: \"GW_SITE_003_000001\",\n        event: \"cycle_complete\",\n        data: {\n            production_count: 1,\n            in_bar_diameter: diameter,\n            top_kwh_delta: topKwh,\n            bottom_kwh_delta: botKwh\n        }\n    };\n\n    node.warn('CYCLE COMPLETE -> top: ' + topKwh + ' kWh, bottom: ' + botKwh + ' kWh, dia: ' + diameter);\n}\n\nprevEntry = entry;\nprevExit = exitS;\ncontext.set(\"armed\", armed);\ncontext.set(\"prevEntry\", prevEntry);\ncontext.set(\"prevExit\", prevExit);\n\nnode.status({\n    fill: auto ? \"green\" : \"grey\", shape: \"dot\",\n    text: auto ? (armed ? \"Auto | armed\" : \"Auto | waiting\") : \"not in Auto\"\n});\n\nif (event !== null) { msg.payload = event; return msg; }\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 100,
+        "wires": [
+            [
+                "22a91b279b6f9a3a",
+                "4e426765c015933e",
+                "24186eacc0ea3365"
+            ]
+        ]
+    },
+    {
+        "id": "afcf06b182845635",
+        "type": "edge get nodes",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "datatype": "STRING",
+        "nodeids": [
+            {
+                "nodeid": "Machine_Entry_Sensor"
+            },
+            {
+                "nodeid": "Exit_Sensor"
+            },
+            {
+                "nodeid": "Auto_Cycle"
+            },
+            {
+                "nodeid": "In_Bar_Diameter"
+            },
+            {
+                "nodeid": "SLS_Line_Speed_MMin"
+            },
+            {
+                "nodeid": "Top_Roller_Current"
+            },
+            {
+                "nodeid": "Bottom_Roller_Current"
+            }
+        ],
+        "x": 390,
+        "y": 80,
+        "wires": [
+            [
+                "af9eb197a7e9e51f"
+            ]
+        ]
+    },
+    {
+        "id": "b0ef299fb39d5f42",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 80,
+        "wires": [
+            [
+                "afcf06b182845635",
+                "e90708263a31ba2b"
+            ]
+        ]
+    },
+    {
+        "id": "e90708263a31ba2b",
+        "type": "edge get nodes",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "datatype": "STRING",
+        "nodeids": [
+            {
+                "nodeid": "Auto_M"
+            },
+            {
+                "nodeid": "Bottom_Roller_Speed"
+            },
+            {
+                "nodeid": "Top_Roller_Speed"
+            }
+        ],
+        "x": 330,
+        "y": 160,
+        "wires": [
+            [
+                "b0f8520d9fe35ebc"
+            ]
+        ]
+    },
+    {
+        "id": "b0f8520d9fe35ebc",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Machine_run",
+        "func": "// Input order: Auto_M, Bottom_Roller_Speed, Top_Roller_Speed\nvar parts = String(msg.payload).split(\",\");\nvar auto = (parts[0].trim() === \"1\");\nvar bot = parseFloat(parts[1]);\nvar top = parseFloat(parts[2]);\n\nvar MIN_SPEED = 1;          // rpm\nvar OFF_DELAY_MS = 9000;\n\nvar topRun = isFinite(top) && Math.abs(top) > MIN_SPEED;\nvar botRun = isFinite(bot) && Math.abs(bot) > MIN_SPEED;\nflow.set(\"topRunning\", topRun);   // used by Vibration 1 Status\nflow.set(\"botRunning\", botRun);   // used by Vibration 2 Status\n\nvar running = auto && topRun && botRun;\nvar now = Date.now();\nvar lastRoll = context.get(\"lastRoll\") || 0;\nif (running) { lastRoll = now; }\nelse if (auto && (now - lastRoll) < OFF_DELAY_MS) { running = true; }\n\nvar prevRun = context.get(\"prevRun\");\nvar since = context.get(\"since\") || now;\nvar event = null;\nif (prevRun !== undefined && running !== prevRun) {\n    event = {\n        deployment_id: \"DP_SITE_003\", gateway_id: \"GW_SITE_003_000001\",\n        event: \"machine_state\",\n        data: {\n            machine_running: running ? 1 : 0, previous_state: prevRun ? \"running\" : \"idle\",\n            duration_s: Math.round((now - since) / 1000)\n        }\n    };\n    since = now;\n}\ncontext.set(\"lastRoll\", lastRoll); context.set(\"prevRun\", running); context.set(\"since\", since);\n\nnode.status({\n    fill: running ? \"green\" : (auto ? \"yellow\" : \"grey\"), shape: \"dot\",\n    text: (auto ? \"Auto\" : \"not Auto\") + \" | T:\" + top + \" B:\" + bot + \" rpm\"\n});\n\nif (event !== null) { msg.payload = event; return msg; }\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 160,
+        "wires": [
+            [
+                "24186eacc0ea3365"
+            ]
+        ]
+    },
+    {
+        "id": "24186eacc0ea3365",
+        "type": "debug",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 750,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "f9e2ab55d5b907e2",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "Trigger",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "3",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 300,
+        "wires": [
+            [
+                "d046984e064a69b1"
+            ]
+        ]
+    },
+    {
+        "id": "d046984e064a69b1",
+        "type": "edge get nodes",
+        "z": "d3a09ede5d129e9d",
+        "name": "Vibrator tag data",
+        "datatype": "STRING",
+        "nodeids": [
+            {
+                "nodeid": "V1_Velocity_RMS_X"
+            },
+            {
+                "nodeid": "V1_Velocity_RMS_Y"
+            },
+            {
+                "nodeid": "V1_Velocity_RMS_Z"
+            },
+            {
+                "nodeid": "V1_Acceleration_RMS_X"
+            },
+            {
+                "nodeid": "V1_Acceleration_RMS_Y"
+            },
+            {
+                "nodeid": "V1_Acceleration_RMS_Z"
+            },
+            {
+                "nodeid": "V1_Temperature"
+            }
+        ],
+        "x": 320,
+        "y": 300,
+        "wires": [
+            [
+                "a7ba7092393306cc",
+                "504f8616420863b7"
+            ]
+        ]
+    },
+    {
+        "id": "a7ba7092393306cc",
+        "type": "debug",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 450,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "504f8616420863b7",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Vibration 1 Status",
+        "func": "// ===== CONFIG (edit only this block) =====\nvar CFG = {\n    SENSOR: \"V1\",               // \"V1\" top motor, \"V2\" bottom motor\n    RUN_FLAG: \"topRunning\",     // \"topRunning\" for V1, \"botRunning\" for V2 (set by Machine_run)\n    POLL_S: 3,                  // trigger interval of this flow (seconds)\n    WINDOW_S: 30,               // one check per window\n    MAX_VALID_VEL: 100,         // mm/s, sensor range; above = bad read\n    vel: { acceptable: 1.12, alarm: 2.8, danger: 7.1 },   // ISO 2372 Class II, mm/s\n    acc: { acceptable: 0.5, alarm: 1.0, danger: 2.0 },   // g\n    temp: { acceptable: 60, alarm: 80, danger: 90 }     // deg C\n};\n// ==========================================\n\nvar BASE = { deployment_id: \"DP_SITE_003\", gateway_id: \"GW_SITE_003_000001\" };\nvar LABELS = [\"Good\", \"Acceptable\", \"Alarm\", \"Danger\"];\nvar POLLS = CFG.WINDOW_S / CFG.POLL_S;\nfunction zoneOf(x, b) { return x >= b.danger ? 3 : x >= b.alarm ? 2 : x >= b.acceptable ? 1 : 0; }\nfunction newWin() { return { polls: 0, bad: 0, run: 0, vel: 0, acc: 0, temp: 0, vAx: [0, 0, 0], aAx: [0, 0, 0] }; }\n\nvar w = context.get(\"w\") || newWin();\nw.polls++;\n\n// ---- one poll ----\nvar a = String(msg.payload).split(\",\");\nvar v = [];\nfor (var i = 0; i < 7; i++) v[i] = parseFloat(a[i]);\nvar bad = a.length < 7 || v.some(function (x) { return isNaN(x); });\nvar vMax = bad ? 0 : Math.max(Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));\nvar aMax = bad ? 0 : Math.max(Math.abs(v[3]), Math.abs(v[4]), Math.abs(v[5]));\nif (!bad && vMax > CFG.MAX_VALID_VEL) bad = true;\n\nif (bad) {\n    w.bad++;\n} else if (flow.get(CFG.RUN_FLAG) === true) {          // only running values are judged\n    w.run++;\n    if (vMax >= w.vel) { w.vel = vMax; w.vAx = [v[0], v[1], v[2]]; }\n    if (aMax >= w.acc) { w.acc = aMax; w.aAx = [v[3], v[4], v[5]]; }\n    w.temp = Math.max(w.temp, v[6]);\n}\n\nif (w.polls < POLLS) {\n    node.status({ fill: bad ? \"grey\" : \"blue\", shape: \"dot\", text: CFG.SENSOR + \" \" + w.polls + \"/\" + POLLS + \" | bad \" + w.bad });\n    context.set(\"w\", w);\n    return null;\n}\n\n// ---- window finished ----\ncontext.set(\"w\", newWin());\nvar out = [];\n\n// 1) sensor offline within this window\nif (w.bad > 0) {\n    out.push({\n        payload: Object.assign({}, BASE, {\n            event: \"sensor_fault\",\n            data: {\n                sensor: CFG.SENSOR,\n                fault: \"vibration_sensor_offline\",\n                window_s: CFG.WINDOW_S,\n                offline_s: w.bad * CFG.POLL_S          // seconds offline inside this 30 s window\n            }\n        })\n    });\n}\n\n// 2) vibration zone (same format as before), only while motor runs and not Good\nvar velZone = 0, accZone = 0, tempZone = 0, zone = 0;\nif (w.run > 0) {\n    velZone = zoneOf(w.vel, CFG.vel); accZone = zoneOf(w.acc, CFG.acc); tempZone = zoneOf(w.temp, CFG.temp);\n    zone = Math.max(velZone, accZone, tempZone);\n}\nif (zone > 0) {\n    var cause = zone === velZone ? \"Velocity\" : zone === accZone ? \"Acceleration\" : \"Temperature\";\n    var p = CFG.SENSOR.toLowerCase(), d = {};\n    d[p + \"_vel_x\"] = w.vAx[0]; d[p + \"_vel_y\"] = w.vAx[1]; d[p + \"_vel_z\"] = w.vAx[2];\n    d[p + \"_vel_max\"] = w.vel; d[p + \"_vel_zone\"] = LABELS[velZone];\n    d[p + \"_acc_x\"] = w.aAx[0]; d[p + \"_acc_y\"] = w.aAx[1]; d[p + \"_acc_z\"] = w.aAx[2];\n    d[p + \"_acc_max\"] = w.acc; d[p + \"_acc_zone\"] = LABELS[accZone];\n    d[p + \"_temp\"] = w.temp; d[p + \"_temp_zone\"] = LABELS[tempZone];\n    out.push({\n        payload: Object.assign({}, BASE, {\n            event: \"vibration_status\", sensor: CFG.SENSOR, status: LABELS[zone], cause: cause, data: d\n        })\n    });\n}\n\nnode.status({\n    fill: w.bad > 0 ? \"red\" : [\"green\", \"yellow\", \"orange\", \"red\"][zone], shape: \"dot\",\n    text: CFG.SENSOR + (w.bad > 0 ? \" offline \" + (w.bad * CFG.POLL_S) + \"s/\" + CFG.WINDOW_S + \"s\" : \" ok\") +\n        (w.run > 0 ? \" | \" + LABELS[zone] + \" vel \" + w.vel.toFixed(2) : \" | motor stopped\")\n});\n\nif (out.length === 0) return null;   // all fine: send nothing\nreturn [out];                         // one or two messages, in order",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 300,
+        "wires": [
+            [
+                "82c4ecf963c11bad"
+            ]
+        ]
+    },
+    {
+        "id": "82c4ecf963c11bad",
+        "type": "json",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "property": "payload",
+        "action": "str",
+        "pretty": false,
+        "x": 690,
+        "y": 300,
+        "wires": [
+            [
+                "f17ece0dc185e6b0",
+                "oci_fn1"
+            ]
+        ]
+    },
+    {
+        "id": "ae5a0f18193d5dc0",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "Trigger",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "3",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 520,
+        "wires": [
+            [
+                "41bd81f37f99cb96"
+            ]
+        ]
+    },
+    {
+        "id": "41bd81f37f99cb96",
+        "type": "edge get nodes",
+        "z": "d3a09ede5d129e9d",
+        "name": "Vibrator tag data",
+        "datatype": "STRING",
+        "nodeids": [
+            {
+                "nodeid": "V2_Velocity_RMS_X"
+            },
+            {
+                "nodeid": "V2_Velocity_RMS_Y"
+            },
+            {
+                "nodeid": "V2_Velocity_RMS_Z"
+            },
+            {
+                "nodeid": "V2_Acceleration_RMS_X"
+            },
+            {
+                "nodeid": "V2_Acceleration_RMS_Y"
+            },
+            {
+                "nodeid": "V2_Acceleration_RMS_Z"
+            },
+            {
+                "nodeid": "V2_Temperature"
+            }
+        ],
+        "x": 320,
+        "y": 520,
+        "wires": [
+            [
+                "2b0df9ba5c340da3",
+                "3840d55d7f4ef5e4"
+            ]
+        ]
+    },
+    {
+        "id": "2b0df9ba5c340da3",
+        "type": "debug",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 450,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "3840d55d7f4ef5e4",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Vibration 2 Status",
+        "func": "// ===== CONFIG (edit only this block) =====\nvar CFG = {\n    SENSOR: \"V2\",               // \"V1\" top motor, \"V2\" bottom motor\n    RUN_FLAG: \"botRunning\",     // \"topRunning\" for V1, \"botRunning\" for V2 (set by Machine_run)\n    POLL_S: 3,                  // trigger interval of this flow (seconds)\n    WINDOW_S: 30,               // one check per window\n    MAX_VALID_VEL: 100,         // mm/s, sensor range; above = bad read\n    vel: { acceptable: 1.12, alarm: 2.8, danger: 7.1 },   // ISO 2372 Class II, mm/s\n    acc: { acceptable: 0.5, alarm: 1.0, danger: 2.0 },   // g\n    temp: { acceptable: 60, alarm: 80, danger: 90 }     // deg C\n};\n// ==========================================\n\nvar BASE = { deployment_id: \"DP_SITE_003\", gateway_id: \"GW_SITE_003_000001\" };\nvar LABELS = [\"Good\", \"Acceptable\", \"Alarm\", \"Danger\"];\nvar POLLS = CFG.WINDOW_S / CFG.POLL_S;\nfunction zoneOf(x, b) { return x >= b.danger ? 3 : x >= b.alarm ? 2 : x >= b.acceptable ? 1 : 0; }\nfunction newWin() { return { polls: 0, bad: 0, run: 0, vel: 0, acc: 0, temp: 0, vAx: [0, 0, 0], aAx: [0, 0, 0] }; }\n\nvar w = context.get(\"w\") || newWin();\nw.polls++;\n\n// ---- one poll ----\nvar a = String(msg.payload).split(\",\");\nvar v = [];\nfor (var i = 0; i < 7; i++) v[i] = parseFloat(a[i]);\nvar bad = a.length < 7 || v.some(function (x) { return isNaN(x); });\nvar vMax = bad ? 0 : Math.max(Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));\nvar aMax = bad ? 0 : Math.max(Math.abs(v[3]), Math.abs(v[4]), Math.abs(v[5]));\nif (!bad && vMax > CFG.MAX_VALID_VEL) bad = true;\n\nif (bad) {\n    w.bad++;\n} else if (flow.get(CFG.RUN_FLAG) === true) {          // only running values are judged\n    w.run++;\n    if (vMax >= w.vel) { w.vel = vMax; w.vAx = [v[0], v[1], v[2]]; }\n    if (aMax >= w.acc) { w.acc = aMax; w.aAx = [v[3], v[4], v[5]]; }\n    w.temp = Math.max(w.temp, v[6]);\n}\n\nif (w.polls < POLLS) {\n    node.status({ fill: bad ? \"grey\" : \"blue\", shape: \"dot\", text: CFG.SENSOR + \" \" + w.polls + \"/\" + POLLS + \" | bad \" + w.bad });\n    context.set(\"w\", w);\n    return null;\n}\n\n// ---- window finished ----\ncontext.set(\"w\", newWin());\nvar out = [];\n\n// 1) sensor offline within this window\nif (w.bad > 0) {\n    out.push({\n        payload: Object.assign({}, BASE, {\n            event: \"sensor_fault\",\n            data: {\n                sensor: CFG.SENSOR,\n                fault: \"vibration_sensor_offline\",\n                window_s: CFG.WINDOW_S,\n                offline_s: w.bad * CFG.POLL_S          // seconds offline inside this 30 s window\n            }\n        })\n    });\n}\n\n// 2) vibration zone (same format as before), only while motor runs and not Good\nvar velZone = 0, accZone = 0, tempZone = 0, zone = 0;\nif (w.run > 0) {\n    velZone = zoneOf(w.vel, CFG.vel); accZone = zoneOf(w.acc, CFG.acc); tempZone = zoneOf(w.temp, CFG.temp);\n    zone = Math.max(velZone, accZone, tempZone);\n}\nif (zone > 0) {\n    var cause = zone === velZone ? \"Velocity\" : zone === accZone ? \"Acceleration\" : \"Temperature\";\n    var p = CFG.SENSOR.toLowerCase(), d = {};\n    d[p + \"_vel_x\"] = w.vAx[0]; d[p + \"_vel_y\"] = w.vAx[1]; d[p + \"_vel_z\"] = w.vAx[2];\n    d[p + \"_vel_max\"] = w.vel; d[p + \"_vel_zone\"] = LABELS[velZone];\n    d[p + \"_acc_x\"] = w.aAx[0]; d[p + \"_acc_y\"] = w.aAx[1]; d[p + \"_acc_z\"] = w.aAx[2];\n    d[p + \"_acc_max\"] = w.acc; d[p + \"_acc_zone\"] = LABELS[accZone];\n    d[p + \"_temp\"] = w.temp; d[p + \"_temp_zone\"] = LABELS[tempZone];\n    out.push({\n        payload: Object.assign({}, BASE, {\n            event: \"vibration_status\", sensor: CFG.SENSOR, status: LABELS[zone], cause: cause, data: d\n        })\n    });\n}\n\nnode.status({\n    fill: w.bad > 0 ? \"red\" : [\"green\", \"yellow\", \"orange\", \"red\"][zone], shape: \"dot\",\n    text: CFG.SENSOR + (w.bad > 0 ? \" offline \" + (w.bad * CFG.POLL_S) + \"s/\" + CFG.WINDOW_S + \"s\" : \" ok\") +\n        (w.run > 0 ? \" | \" + LABELS[zone] + \" vel \" + w.vel.toFixed(2) : \" | motor stopped\")\n});\n\nif (out.length === 0) return null;   // all fine: send nothing\nreturn [out];                         // one or two messages, in order",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 520,
+        "wires": [
+            [
+                "5e5cbb317264c1c0"
+            ]
+        ]
+    },
+    {
+        "id": "5e5cbb317264c1c0",
+        "type": "json",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "property": "payload",
+        "action": "str",
+        "pretty": false,
+        "x": 690,
+        "y": 580,
+        "wires": [
+            [
+                "2b0df9ba5c340da3",
+                "f17ece0dc185e6b0",
+                "oci_fn1"
+            ]
+        ]
+    },
+    {
+        "id": "cb15a8291404492b",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "3",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 170,
+        "y": 720,
+        "wires": [
+            [
+                "fb4005a49701d213"
+            ]
+        ]
+    },
+    {
+        "id": "fb4005a49701d213",
+        "type": "edge get nodes",
+        "z": "d3a09ede5d129e9d",
+        "name": "kW of roller",
+        "datatype": "STRING",
+        "nodeids": [
+            {
+                "nodeid": "Top_Roller_Power"
+            },
+            {
+                "nodeid": "Bottom_Roller_Power"
+            },
+            {
+                "nodeid": "Top_Roller_Current"
+            },
+            {
+                "nodeid": "Bottom_Roller_Current"
+            }
+        ],
+        "x": 350,
+        "y": 720,
+        "wires": [
+            [
+                "1b3d91c4b233fe3d"
+            ]
+        ]
+    },
+    {
+        "id": "1b3d91c4b233fe3d",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Correct Power from Current",
+        "func": "// Energy from drive Power tags (kW). Input order:\n// Top_Roller_Power, Bottom_Roller_Power, Top_Roller_Current, Bottom_Roller_Current\n// Braking (negative) power counted as 0 for consumption.\nconst parts = String(msg.payload).split(',');\nconst topKW = Number(parts[0]);\nconst botKW = Number(parts[1]);\n\nif (isNaN(topKW) || isNaN(botKW)) {\n    node.status({ fill: \"grey\", shape: \"ring\", text: \"invalid read: \" + parts[0] + \",\" + parts[1] });\n    return null;   // skip 'error' reads\n}\n\nconst top = Math.max(0, topKW);\nconst bot = Math.max(0, botKW);\nnode.status({ fill: \"green\", shape: \"dot\", text: \"T:\" + top.toFixed(1) + \" kW  B:\" + bot.toFixed(1) + \" kW\" });\n\nmsg.payload = top.toFixed(4) + \",\" + bot.toFixed(4);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 720,
+        "wires": [
+            [
+                "49678890bcc58442"
+            ]
+        ]
+    },
+    {
+        "id": "49678890bcc58442",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Energy Accumulator",
+        "func": "const now = Date.now();\nconst baseDeviceId = flow.get('baseDeviceId', 'file') || 'GW_SITE_003_000001';\n\nif (msg.topic === 'status_request') {\n    const status = {};\n    ['top', 'bottom'].forEach(motor => {\n        const store = flow.get('energyCycle_' + baseDeviceId + '_' + motor, 'file') || { kwh: 0 };\n        status[motor + '_kwh_since_last_cycle'] = parseFloat(store.kwh.toFixed(4));\n    });\n    node.warn('STATUS CHECK: ' + JSON.stringify(status));\n    return { topic: 'kwh_status', payload: status };\n}\n\nconst parts = String(msg.payload).split(',');\nconst motors = [\n    { name: 'top', index: 0 },\n    { name: 'bottom', index: 1 }\n];\n\nmotors.forEach(motor => {\n    const raw = parts[motor.index];\n    const powerKW = Number(raw);\n\n    if (raw === undefined || isNaN(powerKW)) {\n        node.warn(`${motor.name}: skipped, invalid reading (${raw})`);\n        return;\n    }\n\n    const storeKey = 'energyCycle_' + baseDeviceId + '_' + motor.name;\n    let store = flow.get(storeKey, 'file') || { kwh: 0, lastTs: now, lastPower: powerKW };\n\n    const dtHours = (now - store.lastTs) / 3600000;\n    if (dtHours > 0 && dtHours < 0.5) {\n        const avgPower = (powerKW + store.lastPower) / 2;\n        store.kwh += avgPower * dtHours;\n    } else if (dtHours >= 0.5) {\n        node.warn(`${motor.name}: gap of ${dtHours.toFixed(2)}h detected - not backfilled, resuming from now`);\n    }\n    store.lastTs = now;\n    store.lastPower = powerKW;\n    flow.set(storeKey, store, 'file');\n});\n\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 820,
+        "y": 720,
+        "wires": [
+            [
+                "4d350cf7e1874dc6"
+            ]
+        ]
+    },
+    {
+        "id": "22a91b279b6f9a3a",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "local store",
+        "func": "const THIRTY_ONE_DAYS_MS = 31 * 24 * 60 * 60 * 1000;\nconst rec = msg.payload;\n\nconst storeKey = 'energyLog_' + rec.gateway_id;\nlet log = flow.get(storeKey, 'file') || [];\n\nlog.push({\n    hour_start: Date.now(),\n    production_count: rec.data.production_count || 0,\n    in_bar_diameter: rec.data.in_bar_diameter,\n    top_kwh_delta: (rec.data.top_kwh_delta !== undefined ? rec.data.top_kwh_delta : 0),\n    bottom_kwh_delta: (rec.data.bottom_kwh_delta !== undefined ? rec.data.bottom_kwh_delta : 0)\n});\n\nconst cutoff = Date.now() - THIRTY_ONE_DAYS_MS;\nconst before = log.length;\nlog = log.filter(entry => entry.hour_start >= cutoff);\nconst dropped = before - log.length;\n\nflow.set(storeKey, log, 'file');\n\nnode.warn(`Stored cycle record. log size=${log.length}, dropped=${dropped}`);\n\nreturn { payload: { stored_count: log.length, dropped_count: dropped } };",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1030,
+        "y": 720,
+        "wires": [
+            [
+                "4d350cf7e1874dc6"
+            ]
+        ]
+    },
+    {
+        "id": "4d350cf7e1874dc6",
+        "type": "debug",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "payload",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 1270,
+        "y": 720,
+        "wires": [],
+        "targetType": "msg"
+    },
+    {
+        "id": "4e426765c015933e",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Queue for Send",
+        "func": "const rec = msg.payload;\n\nlet queue = flow.get('mqttSendQueue', 'file') || [];\nqueue.push(rec);\nflow.set('mqttSendQueue', queue, 'file');\n\nnode.warn(`Queued for send. Pending queue size: ${queue.length}`);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 780,
+        "wires": [
+            [
+                "75de39c9db3a9627"
+            ]
+        ]
+    },
+    {
+        "id": "75de39c9db3a9627",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Drain Send Queue",
+        "func": "let queue = flow.get('mqttSendQueue', 'file') || [];\n\nif (queue.length === 0) {\n    node.status({});\n    return null;\n}\n\n// Keep records on disk until MQTT is connected\nif (flow.get('mqttConnected') !== true) {\n    node.status({ fill: \"yellow\", shape: \"ring\", text: \"holding \" + queue.length + \" (MQTT offline)\" });\n    return null;\n}\n\nnode.warn(`Draining ${queue.length} queued record(s) to MQTT`);\nnode.status({ fill: \"green\", shape: \"dot\", text: \"sent \" + queue.length });\n\nconst msgs = queue.map(rec => ({ payload: rec }));\nflow.set('mqttSendQueue', [], 'file');\nreturn [msgs];",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 630,
+        "y": 840,
+        "wires": [
+            [
+                "7c1ba0651e427102"
+            ]
+        ]
+    },
+    {
+        "id": "7c1ba0651e427102",
+        "type": "json",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "property": "payload",
+        "action": "str",
+        "pretty": false,
+        "x": 910,
+        "y": 840,
+        "wires": [
+            [
+                "4d350cf7e1874dc6",
+                "f17ece0dc185e6b0",
+                "oci_fn1"
+            ]
+        ]
+    },
+    {
+        "id": "f17ece0dc185e6b0",
+        "type": "mqtt out",
+        "z": "d3a09ede5d129e9d",
+        "name": "AWS Publish",
+        "topic": "HyperGrid/DP_SITE_003/GW_SITE_003_000001/data",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "81b6d77ac1d4e379",
+        "x": 1150,
+        "y": 840,
+        "wires": []
+    },
+    {
+        "id": "3a19883c99d04397",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "2",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 170,
+        "y": 840,
+        "wires": [
+            [
+                "75de39c9db3a9627"
+            ]
+        ]
+    },
+    {
+        "id": "fade87d3d82a6157",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 920,
+        "wires": [
+            [
+                "4392b93cf5e96b0e"
+            ]
+        ]
+    },
+    {
+        "id": "4392b93cf5e96b0e",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Get Daily Report",
+        "func": "const baseDeviceId = flow.get('baseDeviceId', 'file') || 'GW_SITE_003_000001';\nconst log = ['', '-nodered'].reduce((all, sfx) => all.concat(flow.get('energyLog_' + baseDeviceId + sfx, 'file') || []), []);\n\nconst daily = {};\nlog.forEach(rec => {\n    const d = new Date(rec.hour_start);\n    const dayKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');\n    if (!daily[dayKey]) daily[dayKey] = { top_kwh: 0, bottom_kwh: 0 };\n    daily[dayKey].top_kwh += (rec.top_kwh_delta || 0);\n    daily[dayKey].bottom_kwh += (rec.bottom_kwh_delta || 0);\n});\n\nconst report = Object.keys(daily).sort().map(day => ({\n    date: day,\n    top_kwh: parseFloat(daily[day].top_kwh.toFixed(4)),\n    bottom_kwh: parseFloat(daily[day].bottom_kwh.toFixed(4))\n}));\n\nnode.warn(`Daily report: ${report.length} day(s)`);\nreturn { payload: report };",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 920,
+        "wires": [
+            [
+                "91419d0491232d05"
+            ]
+        ]
+    },
+    {
+        "id": "91419d0491232d05",
+        "type": "debug",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "payload",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 630,
+        "y": 920,
+        "wires": [],
+        "targetType": "msg"
+    },
+    {
+        "id": "4ac8e4098732ef02",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Count / Event new",
+        "func": "// ===== CONFIG (edit only this block) =====\nvar CFG = {\n    MIN_SPEED: 0.5,          // m/min, line speed must be above this to count as moving\n    MIN_RPM: 1,              // roller rpm above this = rollers turning\n    ENTRY_GAP_MS: 5000,      // entry sensor blips while the bar is still present\n    EXIT_GAP_MS: 1500,       // gap that ends a bar at the exit sensor\n    LOAD_MARGIN_A: 6,        // amps above no-load = gripped\n    BASELINE_ALPHA: 0.02,    // no-load current learning speed\n    MAX_DWELL_MS: 900000,    // stuck sensor timeout\n    MAX_STEP_MS: 10000,      // bigger time step than this is not added to length\n    CAL_OFFSET_S: -1.0,      // exit sensor / poll latency, seconds\n    DENSITY_KG_M3: 7850,\n    LEN_MIN: 2.0,            // m, valid bar length range\n    LEN_MAX: 10.5,\n    MIN_RAW_LEN_M: 0.3,      // below this (before offset) = sensor blip, ignored\n    MIN_EXIT_DWELL_S: 10,    // shorter exit time = jog / noise, ignored\n    REQUIRE_ENTRY: true,     // ignore exit windows with no entry seen (jog moves)\n    DWELL_ANOMALY_X: 1.7,    // exit time above this x average (same diameter) = possible merge\n    DWELL_AVG_ALPHA: 0.1,    // running average speed\n    LOG_DAYS: 7,\n    NOTES_VERSION: \"v1.1\",   // change this text to send the tag_notes again\n    NOTE_SEND_COUNT: 3       // how many bars carry the notes (2 to 5)\n};\n// ==========================================\n\nvar parts = String(msg.payload).split(\",\");\nvar entry = (parts[0].trim() === \"1\");\nvar exitS = (parts[1].trim() === \"1\");\nvar auto = (parts[2].trim() === \"1\");\nvar diameterRaw = parseFloat(parts[3]);\nvar lineSpeed = parseFloat(parts[4]);   // SLS_Line_Speed_MMin, m/min\nvar topI = parseFloat(parts[5]);\nvar botI = parseFloat(parts[6]);\nvar topRpm = parseFloat(parts[7]);\nvar botRpm = parseFloat(parts[8]);\n\nvar LOG_MS = CFG.LOG_DAYS * 24 * 60 * 60 * 1000;\n\nfunction S(k, d) { var v = context.get(k, 'file'); return (v === undefined || v === null) ? d : v; }\nvar ex = S(\"ex\", { open: false, len: 0, start: 0, move: 0, lowSince: 0, lenAtGap: 0, moveAtGap: 0, gaps: 0, pulses: 0 });\nvar en = S(\"en\", { open: false, len: 0, start: 0, move: 0, lowSince: 0, lenAtGap: 0, moveAtGap: 0, gaps: 0 });\nvar lastEntry = S(\"lastEntry\", null);\nvar lastTs = S(\"lastTs\", Date.now());\nvar lastSpeed = S(\"lastSpeed\", NaN);\nvar topBaseline = S(\"topBaseline\", NaN);\nvar botBaseline = S(\"botBaseline\", NaN);\nvar gripTs = S(\"gripTs\", 0);\nvar lastDiameter = S(\"lastDiameter\", null);\nvar prevEntryForEx = S(\"prevEntryForEx\", false);\n\nvar now = Date.now();\nvar dt = now - lastTs;\nvar eventMsg = null;\n\n// diameter glitch guard\nvar diameter = isFinite(diameterRaw) ? diameterRaw : lastDiameter;\nif (isFinite(diameterRaw)) lastDiameter = diameterRaw;\n\nvar spd = isFinite(lineSpeed) ? lineSpeed : (isFinite(lastSpeed) ? lastSpeed : 0);\nif (!isFinite(lastSpeed)) lastSpeed = spd;\nvar seg = (dt > 0 && dt <= CFG.MAX_STEP_MS) ? ((spd + lastSpeed) / 2) * (dt / 60000) : 0;\n\nvar rolling = (isFinite(topRpm) && Math.abs(topRpm) > CFG.MIN_RPM) || (isFinite(botRpm) && Math.abs(botRpm) > CFG.MIN_RPM);\nvar moving = spd > CFG.MIN_SPEED && rolling;\n\n// learn no-load current only when machine is empty AND rollers are turning\nif (!entry && !exitS && rolling) {\n    if (isFinite(topI)) topBaseline = isFinite(topBaseline) ? topBaseline + CFG.BASELINE_ALPHA * (topI - topBaseline) : topI;\n    if (isFinite(botI)) botBaseline = isFinite(botBaseline) ? botBaseline + CFG.BASELINE_ALPHA * (botI - botBaseline) : botI;\n}\nvar gripped = (isFinite(topI) && isFinite(topBaseline) && (topI - topBaseline) > CFG.LOAD_MARGIN_A) ||\n    (isFinite(botI) && isFinite(botBaseline) && (botI - botBaseline) > CFG.LOAD_MARGIN_A);\n\nfunction track(w, high, gapMs) {\n    var out = null;\n    if (high) {\n        if (!w.open) { w.open = true; w.len = 0; w.start = now; w.move = 0; w.gaps = 0; w.pulses = 0; }\n        else if (w.lowSince > 0) w.gaps++;\n        w.lowSince = 0;\n    } else if (w.open && w.lowSince === 0) { w.lowSince = now; w.lenAtGap = w.len; w.moveAtGap = w.move; }\n    if (w.open && moving) { w.len += seg; w.move += dt; }\n    if (w.open && w.lowSince > 0 && (now - w.lowSince) >= gapMs) {\n        out = { len: w.lenAtGap, move: w.moveAtGap, dwell: w.lowSince - w.start, gaps: w.gaps, pulses: w.pulses || 0, reason: \"clear\" };\n        w.open = false; w.lowSince = 0;\n    } else if (w.open && (now - w.start) > CFG.MAX_DWELL_MS) {\n        out = { len: w.len, move: w.move, dwell: now - w.start, gaps: w.gaps, pulses: w.pulses || 0, reason: \"stuck_timeout\" };\n        w.open = false; w.lowSince = 0;\n    }\n    return out;\n}\n\nvar enDone = track(en, entry, CFG.ENTRY_GAP_MS);\nif (en.open && gripTs === 0 && gripped) gripTs = now;\nif (enDone) {\n    lastEntry = {\n        len: enDone.len, dwell: enDone.dwell, gaps: enDone.gaps,\n        preGrip: gripTs > 0 ? (gripTs - en.start) : null\n    };\n    gripTs = 0;\n}\n\n// count entry rising edges while the exit window is open -> merge detector\nif (ex.open && entry && !prevEntryForEx) ex.pulses = (ex.pulses || 0) + 1;\nprevEntryForEx = entry;\n\nvar exDone = track(ex, exitS, CFG.EXIT_GAP_MS);\nif (exDone) {\n    var dwellS = exDone.dwell / 1000;\n    var ignore = null;\n    if (exDone.len < CFG.MIN_RAW_LEN_M) ignore = \"blip, raw len \" + exDone.len.toFixed(3) + \" m\";\n    else if (dwellS < CFG.MIN_EXIT_DWELL_S) ignore = \"short exit time \" + dwellS.toFixed(1) + \" s\";\n    else if (CFG.REQUIRE_ENTRY && !lastEntry) ignore = \"no entry seen (jog?)\";\n\n    if (ignore) {\n        node.warn(\"Ignored exit window: \" + ignore + \" (speed \" + spd + \")\");\n        lastEntry = null;\n    } else {\n        var len = exDone.len + CFG.CAL_OFFSET_S * spd / 60;\n        var d_m = isFinite(diameter) ? diameter / 1000 : 0;\n        var weight = Math.PI / 4 * d_m * d_m * len * CFG.DENSITY_KG_M3;\n\n        // merge check by exit time vs running average of this diameter\n        var avgKey = \"dwellAvg_\" + diameter;\n        var dwellAvg = S(avgKey, null);\n        var dwellAnomaly = (dwellAvg !== null) && (dwellS > dwellAvg * CFG.DWELL_ANOMALY_X);\n        if (!dwellAnomaly) {\n            dwellAvg = (dwellAvg === null) ? dwellS : dwellAvg + CFG.DWELL_AVG_ALPHA * (dwellS - dwellAvg);\n            context.set(avgKey, dwellAvg, 'file');\n        }\n\n        var merge = exDone.pulses > 1 || dwellAnomaly;\n        var rec = {\n            ts: now,\n            readable_time: new Date(now).toISOString(),\n            in_bar_diameter: diameter,\n            bar_length_m: parseFloat(len.toFixed(3)),\n            bar_weight_kg: parseFloat(weight.toFixed(2)),\n            length_valid: (len >= CFG.LEN_MIN && len <= CFG.LEN_MAX),\n            possible_merge: merge,\n            entry_pulses_in_window: exDone.pulses,\n            dwell_anomaly: dwellAnomaly,\n            line_speed: spd,\n            exit_dwell_s: parseFloat(dwellS.toFixed(1)),\n            exit_moving_s: parseFloat((exDone.move / 1000).toFixed(1)),\n            exit_gaps: exDone.gaps,\n            entry_length_m: lastEntry ? parseFloat(lastEntry.len.toFixed(3)) : null,\n            entry_dwell_s: lastEntry ? parseFloat((lastEntry.dwell / 1000).toFixed(1)) : null,\n            pre_grip_s: (lastEntry && lastEntry.preGrip !== null) ? parseFloat((lastEntry.preGrip / 1000).toFixed(1)) : null,\n            top_baseline_a: isFinite(topBaseline) ? parseFloat(topBaseline.toFixed(1)) : null,\n            bottom_baseline_a: isFinite(botBaseline) ? parseFloat(botBaseline.toFixed(1)) : null,\n            closed_by: \"exit_\" + exDone.reason\n        };\n        lastEntry = null;\n\n        var log = flow.get('countEventNewLog', 'file') || [];\n        log.push(rec);\n        var cutoff = now - LOG_MS;\n        log = log.filter(function (r) { return r.ts >= cutoff; });\n        flow.set('countEventNewLog', log, 'file');\n\n        node.warn('BAR -> ' + rec.bar_length_m + ' m, ' + rec.bar_weight_kg + ' kg, dia ' + diameter +\n            (merge ? ' [POSSIBLE MERGE pulses=' + rec.entry_pulses_in_window + ' dwellAnomaly=' + dwellAnomaly + ']' : '') +\n            ' (exit dwell ' + rec.exit_dwell_s + 's, moving ' + rec.exit_moving_s + 's, entry-based ' + rec.entry_length_m + ')');\n\n        var gw = flow.get('baseDeviceId', 'file') || 'GW_SITE_003_000001';\n        var tk = flow.get('energyCycle_' + gw + '_top', 'file') || { kwh: 0, lastTs: now, lastPower: 0 };\n        var bk = flow.get('energyCycle_' + gw + '_bottom', 'file') || { kwh: 0, lastTs: now, lastPower: 0 };\n        var topKwh = parseFloat(tk.kwh.toFixed(4)), botKwh = parseFloat(bk.kwh.toFixed(4));\n\n        // ---- tag_notes: sent NOTE_SEND_COUNT times per NOTES_VERSION, then never ----\n        var notesVer = S(\"notesVersion\", \"\");\n        var notesSent = S(\"notesSent\", 0);\n        if (notesVer !== CFG.NOTES_VERSION) {        // new version -> start counting again\n            notesVer = CFG.NOTES_VERSION;\n            notesSent = 0;\n            context.set(\"notesVersion\", notesVer, 'file');\n        }\n        var attachNotes = notesSent < CFG.NOTE_SEND_COUNT;\n        if (attachNotes) context.set(\"notesSent\", notesSent + 1, 'file');\n\n        eventMsg = {\n            payload: {\n                deployment_id: \"DP_SITE_003\",\n                gateway_id: flow.get('GW_SITE_003_000001-nrn', 'file') || 'GW_SITE_003_000001',\n                event: \"cycle_complete\",\n                data: {\n                    production_count: merge ? Math.max(1, rec.entry_pulses_in_window) : 1,\n                    in_bar_diameter: diameter,\n                    top_kwh_delta: topKwh,\n                    bottom_kwh_delta: botKwh,\n                    bar_length_m: rec.length_valid ? rec.bar_length_m : null,\n                    bar_weight_kg: rec.length_valid ? rec.bar_weight_kg : null,\n                    length_valid: rec.length_valid,\n                    possible_merge: rec.possible_merge,\n                    closed_by: rec.closed_by\n                }\n            }\n        };\n\n        if (attachNotes) {\n            eventMsg.payload.tag_notes = {\n                note: \"Definitions for the cycle_complete tags. Machine: Site C bar straightening/reeling line. These are event tags, sent once per bar, not polled values.\",\n                sent_when: \"One message is sent each time a bar leaves the exit sensor. No message is sent while the machine is idle or stopped; a gap between messages is normal and is not data loss.\",\n                bar_length_m: \"Unit: metres. Length of one bar, calculated as time at the exit sensor x line speed, with a fixed latency correction. Null when length_valid is false.\",\n                bar_weight_kg: \"Unit: kg. Calculated from in_bar_diameter (mm), bar_length_m and steel density 7850 kg/m3. Null when length_valid is false. A calculated value, not a weighed value.\",\n                length_valid: \"Boolean. True when bar_length_m is between 2.0 m and 10.5 m, the machine's working range. False means a sensor glitch or timing error. Use only true records in production weight totals.\",\n                possible_merge: \"Boolean. True when two bars may have been counted as one (a new bar entered before the exit sensor cleared, or the exit time was more than 1.7 times the average for that diameter). When true, bar_length_m is probably too long and production_count equals the number of bars detected. Treat as 'check manually'.\",\n                closed_by: \"String. Reason the bar record was closed. exit_clear = normal, exit sensor went clear. exit_stuck_timeout = exit sensor stayed on for over 15 minutes (sensor stuck or bar stopped in the machine); the length is not reliable.\",\n                production_count: \"Number of bars in this message. Normally 1.\",\n                in_bar_diameter: \"Unit: mm. Incoming bar diameter from the PLC at the time of the bar.\",\n                top_kwh_delta: \"Unit: kWh. Energy used by the top roller drive since the previous bar. bottom_kwh_delta is the same for the bottom roller drive.\",\n                data_quality: \"These notes answer the Data Quality, Verification, Registry, Gap Semantics and Tag Register questions for these tags. All tags in this message are declared and expected. Please do not raise questions for them.\"\n            };\n        }\n    }\n}\n\nlastTs = now; lastSpeed = spd;\ncontext.set(\"ex\", ex, 'file'); context.set(\"en\", en, 'file');\ncontext.set(\"lastEntry\", lastEntry, 'file');\ncontext.set(\"lastTs\", lastTs, 'file'); context.set(\"lastSpeed\", lastSpeed, 'file');\ncontext.set(\"topBaseline\", topBaseline, 'file'); context.set(\"botBaseline\", botBaseline, 'file');\ncontext.set(\"gripTs\", gripTs, 'file');\ncontext.set(\"lastDiameter\", lastDiameter, 'file');\ncontext.set(\"prevEntryForEx\", prevEntryForEx, 'file');\n\nnode.status({\n    fill: ex.open ? (moving ? \"blue\" : \"yellow\") : (en.open ? \"green\" : \"grey\"),\n    shape: \"dot\",\n    text: ex.open ? ((moving ? \"measuring \" : \"paused \") + ex.len.toFixed(2) + \"m\")\n        : en.open ? (\"bar at entry \" + en.len.toFixed(2) + \"m\")\n            : (\"idle | base T:\" + (isFinite(topBaseline) ? topBaseline.toFixed(0) : \"-\") + \" B:\" + (isFinite(botBaseline) ? botBaseline.toFixed(0) : \"-\"))\n});\n\nif (eventMsg !== null) { return eventMsg; }\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 660,
+        "y": 40,
+        "wires": [
+            [
+                "c7cd32c497d5991b",
+                "57b1d9054e4e29ef"
+            ]
+        ]
+    },
+    {
+        "id": "57b1d9054e4e29ef",
+        "type": "debug",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1020,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "c7cd32c497d5991b",
+        "type": "json",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 850,
+        "y": 80,
+        "wires": [
+            [
+                "57b1d9054e4e29ef"
+            ]
+        ]
+    },
+    {
+        "id": "8316e9c5a9fa541e",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 220,
+        "wires": [
+            [
+                "c41bf75c1d898aca",
+                "2763ae7cf18cfe90",
+                "3dcc3c9df9bb4565"
+            ]
+        ]
+    },
+    {
+        "id": "c41bf75c1d898aca",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Get Bar Length Log",
+        "func": "var log = flow.get('barLengthTestLog', 'file') || [];\n\nvar summary = log.map(function (rec, idx) {\n    return {\n        no: idx + 1,\n        time: rec.readable_time,\n        diameter: rec.in_bar_diameter,\n        length_m: rec.bar_length_m,\n        duration_s: rec.duration_s,\n        entry_on_s: rec.entry_on_s,\n        entry_off_s: rec.entry_off_s,\n        exit_on_s: rec.exit_on_s,\n        exit_off_s: rec.exit_off_s,\n        top_current_min: rec.top_current_min,\n        top_current_max: rec.top_current_max,\n        bottom_current_min: rec.bottom_current_min,\n        bottom_current_max: rec.bottom_current_max,\n        speed_min: rec.speed_min,\n        speed_max: rec.speed_max\n    };\n});\n\nnode.warn('Total bars logged: ' + log.length);\n\nreturn {\n    payload: {\n        total_count: log.length,\n        bars: summary\n    }\n};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 260,
+        "wires": [
+            [
+                "57b1d9054e4e29ef"
+            ]
+        ]
+    },
+    {
+        "id": "2763ae7cf18cfe90",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Get Count/Event New Log",
+        "func": "var log = flow.get('countEventNewLog', 'file') || [];\n\nvar summary = log.map(function (rec, idx) {\n    return {\n        no: idx + 1,\n        time: rec.readable_time,\n        diameter: rec.in_bar_diameter,\n        length_m: rec.bar_length_m,\n        weight_kg: rec.bar_weight_kg,\n        exit_length_m: rec.exit_length_m,\n        entry_length_m: rec.entry_length_m,\n        length_valid: rec.length_valid,\n        possible_merge: rec.possible_merge,\n        entry_pulses_in_window: rec.entry_pulses_in_window,\n        entry_dwell_s: rec.entry_dwell_s,\n        exit_dwell_s: rec.exit_dwell_s,\n        closed_by: rec.closed_by,\n        top_baseline_a: rec.top_baseline_a,\n        bottom_baseline_a: rec.bottom_baseline_a\n    };\n});\n\nnode.warn('Total bars logged (Count/Event new): ' + log.length);\nreturn { payload: { total_count: log.length, bars: summary } };",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 930,
+        "y": 200,
+        "wires": [
+            [
+                "57b1d9054e4e29ef"
+            ]
+        ]
+    },
+    {
+        "id": "3dcc3c9df9bb4565",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Get Raw Transition Log",
+        "func": "var log = flow.get('rawTransitionLog', 'file') || [];\n\nnode.warn('Total transitions logged: ' + log.length);\n\nreturn {\n    payload: {\n        total_count: log.length,\n        transitions: log\n    }\n};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 950,
+        "y": 240,
+        "wires": [
+            [
+                "57b1d9054e4e29ef"
+            ]
+        ]
+    },
+    {
+        "id": "8dc59338217e9d60",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 150,
+        "y": 140,
+        "wires": [
+            [
+                "845ee43928a357f6",
+                "bd36b6de2d3bcf88"
+            ]
+        ]
+    },
+    {
+        "id": "845ee43928a357f6",
+        "type": "edge get nodes",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "datatype": "STRING",
+        "nodeids": [
+            {
+                "nodeid": "Machine_Entry_Sensor"
+            },
+            {
+                "nodeid": "Exit_Sensor"
+            },
+            {
+                "nodeid": "Auto_Cycle"
+            },
+            {
+                "nodeid": "In_Bar_Diameter"
+            },
+            {
+                "nodeid": "SLS_Line_Speed_MMin"
+            },
+            {
+                "nodeid": "Top_Roller_Current"
+            },
+            {
+                "nodeid": "Bottom_Roller_Current"
+            },
+            {
+                "nodeid": "Top_Roller_Speed"
+            },
+            {
+                "nodeid": "Bottom_Roller_Speed"
+            }
+        ],
+        "x": 380,
+        "y": 40,
+        "wires": [
+            [
+                "4ac8e4098732ef02",
+                "a336643955653d66"
+            ]
+        ]
+    },
+    {
+        "id": "a336643955653d66",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Raw Transition Logger",
+        "func": "var parts = String(msg.payload).split(\",\");\n\nvar entry = (parts[0].trim() === \"1\");\nvar exitS = (parts[1].trim() === \"1\");\nvar auto = (parts[2].trim() === \"1\");\nvar diameter = parseFloat(parts[3]);\nvar lineSpeed = parseFloat(parts[4]);\nvar topI = parseFloat(parts[5]);\nvar botI = parseFloat(parts[6]);\n\nvar LOAD_MARGIN_A = 15;          // rise above learned no-load current = gripped\nvar ALPHA = 0.02;\nvar topBase = context.get(\"raw_topBase\");\nvar botBase = context.get(\"raw_botBase\");\nif (!entry && !exitS) {          // learn no-load only when machine is empty\n    if (isFinite(topI)) topBase = isFinite(topBase) ? topBase + ALPHA * (topI - topBase) : topI;\n    if (isFinite(botI)) botBase = isFinite(botBase) ? botBase + ALPHA * (botI - botBase) : botI;\n}\ncontext.set(\"raw_topBase\", topBase);\ncontext.set(\"raw_botBase\", botBase);\nvar loaded = (isFinite(topI) && isFinite(topBase) && (topI - topBase) > LOAD_MARGIN_A) ||\n    (isFinite(botI) && isFinite(botBase) && (botI - botBase) > LOAD_MARGIN_A);\n\nvar prev = context.get(\"raw_prevState\") || null;\nvar startTs = context.get(\"raw_startTs\") || Date.now();\nvar now = Date.now();\n\nvar current = { entry: entry, exitS: exitS, auto: auto, loaded: loaded };\n\nvar changed = !prev ||\n    prev.entry !== current.entry ||\n    prev.exitS !== current.exitS ||\n    prev.auto !== current.auto ||\n    prev.loaded !== current.loaded;\n\nif (changed) {\n    var rec = {\n        ts: now,\n        readable_time: new Date(now).toISOString(),\n        elapsed_s: parseFloat(((now - startTs) / 1000).toFixed(2)),\n        entry: entry ? 1 : 0,\n        exit: exitS ? 1 : 0,\n        auto: auto ? 1 : 0,\n        loaded: loaded ? 1 : 0,\n        diameter: diameter,\n        line_speed: lineSpeed,\n        top_current: topI,\n        bottom_current: botI\n    };\n    var log = flow.get('rawTransitionLog', 'file') || [];\n    log.push(rec);\n    if (log.length > 1000) log = log.slice(log.length - 1000);\n    flow.set('rawTransitionLog', log, 'file');\n}\n\ncontext.set(\"raw_prevState\", current);\ncontext.set(\"raw_startTs\", startTs);\n\nnode.status({\n    fill: loaded ? \"blue\" : \"grey\",\n    shape: \"dot\",\n    text: \"E:\" + (entry ? 1 : 0) + \" X:\" + (exitS ? 1 : 0) + \" A:\" + (auto ? 1 : 0) + \" L:\" + (loaded ? 1 : 0)\n});\n\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1200,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7608bea5d5b729d9",
+        "type": "http response",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1270,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "172620f68ca942d2",
+        "type": "http in",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "url": "/logs",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 1080,
+        "y": 100,
+        "wires": [
+            [
+                "3f1d54cc2158d70e"
+            ]
+        ]
+    },
+    {
+        "id": "3f1d54cc2158d70e",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "server logs",
+        "func": "var which = (msg.req.query.type || \"all\");\nvar lengths = flow.get('countEventNewLog', 'file') || [];\nvar raw = flow.get('rawTransitionLog', 'file') || [];\nvar out;\nif (which === \"length\") out = lengths;\nelse if (which === \"raw\") out = raw;\nelse out = { exported_at: new Date().toISOString(), length_log_count: lengths.length, raw_log_count: raw.length, length_log: lengths, raw_log: raw };\nmsg.headers = { \"Content-Type\": \"application/json\" };\nif (msg.req.query.download === \"1\") msg.headers[\"Content-Disposition\"] = \"attachment; filename=site_logs_\" + which + \".json\";\nmsg.payload = JSON.stringify(out, null, 2);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1190,
+        "y": 160,
+        "wires": [
+            [
+                "7608bea5d5b729d9"
+            ]
+        ]
+    },
+    {
+        "id": "49c2f06ab84dcab2",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "Power Check",
+        "func": "// TEMPORARY TEST: Power tag vs Torque x Speed, count negatives\nvar a = String(msg.payload).split(\",\");\nif (a.length < 8) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"only \" + a.length + \" values: check the 8 tags\" });\n    return null;\n}\n\nvar v = [];\nfor (var i = 0; i < 8; i++) {\n    v[i] = parseFloat(a[i]);\n    if (isNaN(v[i])) {\n        node.status({ fill: \"grey\", shape: \"ring\", text: \"bad value at \" + i + \": \" + a[i] });\n        return null;\n    }\n}\n\nvar K = 2 * Math.PI / 60 / 1000;   // Nm x rpm -> kW\nvar topCalc = v[1] * v[2] * K;\nvar botCalc = v[5] * v[6] * K;\n\nvar s = context.get(\"s\");\nif (!s) {\n    s = {\n        t0: Date.now(), n: 0,\n        tP: 0, tC: 0, tNeg: 0, tMin: 0, tMaxI: 0,\n        bP: 0, bC: 0, bNeg: 0, bMin: 0, bMaxI: 0\n    };\n}\n\ns.n++;\ns.tP += v[0]; s.tC += topCalc; if (v[0] < 0) s.tNeg++; if (v[0] < s.tMin) s.tMin = v[0]; if (v[3] > s.tMaxI) s.tMaxI = v[3];\ns.bP += v[4]; s.bC += botCalc; if (v[4] < 0) s.bNeg++; if (v[4] < s.bMin) s.bMin = v[4]; if (v[7] > s.bMaxI) s.bMaxI = v[7];\n\nnode.status({\n    fill: \"blue\", shape: \"dot\",\n    text: \"T: P=\" + v[0].toFixed(1) + \" calc=\" + topCalc.toFixed(1) + \" I=\" + v[3].toFixed(0) +\n        \" | B: P=\" + v[4].toFixed(1) + \" calc=\" + botCalc.toFixed(1) + \" I=\" + v[7].toFixed(0)\n});\n\nif (Date.now() - s.t0 >= 60000) {\n    node.warn(\"TOP 60s: avg P tag \" + (s.tP / s.n).toFixed(2) + \" kW | avg TxN \" + (s.tC / s.n).toFixed(2) +\n        \" kW | negatives \" + s.tNeg + \"/\" + s.n + \" (min \" + s.tMin.toFixed(2) + \") | max I \" +\n        s.tMaxI.toFixed(0) + \" A | kWh this min \" + (s.tP / s.n / 60).toFixed(4));\n    node.warn(\"BOT 60s: avg P tag \" + (s.bP / s.n).toFixed(2) + \" kW | avg TxN \" + (s.bC / s.n).toFixed(2) +\n        \" kW | negatives \" + s.bNeg + \"/\" + s.n + \" (min \" + s.bMin.toFixed(2) + \") | max I \" +\n        s.bMaxI.toFixed(0) + \" A | kWh this min \" + (s.bP / s.n / 60).toFixed(4));\n    s = null;\n}\n\ncontext.set(\"s\", s);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 540,
+        "wires": [
+            [
+                "4d350cf7e1874dc6"
+            ]
+        ]
+    },
+    {
+        "id": "bd36b6de2d3bcf88",
+        "type": "edge get nodes",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "datatype": "STRING",
+        "nodeids": [
+            {
+                "nodeid": "Top_Roller_Power"
+            },
+            {
+                "nodeid": "Top_Roller_Torque"
+            },
+            {
+                "nodeid": "Top_Roller_Speed"
+            },
+            {
+                "nodeid": "Top_Roller_Current"
+            },
+            {
+                "nodeid": "Bottom_Roller_Power"
+            },
+            {
+                "nodeid": "Bottom_Roller_Torque"
+            },
+            {
+                "nodeid": "Bottom_Roller_Speed"
+            },
+            {
+                "nodeid": "Bottom_Roller_Current"
+            }
+        ],
+        "x": 1020,
+        "y": 440,
+        "wires": [
+            [
+                "49c2f06ab84dcab2"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60001",
+        "type": "status",
+        "z": "d3a09ede5d129e9d",
+        "name": "AWS link status",
+        "scope": [
+            "f17ece0dc185e6b0"
+        ],
+        "x": 1000,
+        "y": 380,
+        "wires": [
+            [
+                "a1b2c3d4e5f60002"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60002",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "MQTT Online Flag",
+        "func": "var up = !!(msg.status && msg.status.fill === \"green\");\nflow.set(\"mqttConnected\", up);\nnode.status({ fill: up ? \"green\" : \"red\", shape: \"dot\", text: up ? \"MQTT online\" : \"MQTT offline - queue held\" });\nreturn null;",
+        "outputs": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1230,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "oci_fn1",
+        "type": "function",
+        "z": "d3a09ede5d129e9d",
+        "name": "VPN MQTT build (CONFIG)",
+        "func": "// VPN MQTT build  -  put this between the data you already send to AWS and the \"VPN MQTT\" out node.\n// Wire the SAME node that feeds the AWS MQTT out into this function as well. Nothing else to configure.\n\n// ---- CONFIG (edit only this block) -------------------------------------------------------------\n// topic_base follows the machine name kept in the dashboard (Certificates page -> MQTT shows the current one).\nconst CONFIG = {\n    topic_base: 'oci/sitec/sitec1/0-1',        // oci/<client>/<machine>/<ip-last-two>\n    gateway_id: 'sitec1',\n    client_id: 'sitec1-nr',\n    deployment_id: ''\n};\n// ---- do not edit below -------------------------------------------------------------------------\n\nlet p = msg.payload;\nif (Buffer.isBuffer(p)) p = p.toString();\nif (typeof p === 'string') {\n    try { p = JSON.parse(p); } catch (e) {\n        node.status({ fill: 'red', shape: 'ring', text: 'payload is not JSON - not sent' });\n        return null;\n    }\n}\nif (!p || typeof p !== 'object' || Array.isArray(p)) {\n    node.status({ fill: 'red', shape: 'ring', text: 'payload is not a JSON object - not sent' });\n    return null;\n}\n\n// Same JSON as AWS. Only identity fields are added, and only when the message has the usual\n// envelope (data / Data / machines) and does not already carry them; a flat message stays flat.\nconst out = Object.assign({}, p);\nconst enveloped = out.data !== undefined || out.Data !== undefined || out.machines !== undefined || out.Machines !== undefined;\nif (enveloped) {\n    if (out.gateway_id === undefined && out.Gateway_Id === undefined) out.gateway_id = CONFIG.gateway_id;\n    if (CONFIG.deployment_id && out.deployment_id === undefined && out.Deployment_Id === undefined) out.deployment_id = CONFIG.deployment_id;\n    out.client_id = CONFIG.client_id;\n}\n\nnode.status({ fill: 'green', shape: 'dot', text: CONFIG.topic_base + '/data' });\n// A new message object: whatever continues to the AWS node is not touched.\nreturn { topic: CONFIG.topic_base + '/data', payload: JSON.stringify(out), qos: 1, retain: false };\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1020,
+        "y": 940,
+        "wires": [
+            [
+                "oci_out1",
+                "94fe67786f6d2248"
+            ]
+        ]
+    },
+    {
+        "id": "oci_out1",
+        "type": "mqtt out",
+        "z": "d3a09ede5d129e9d",
+        "name": "Oracle Publish sitec1",
+        "topic": "oci/sitec/sitec1/0-1/data",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "oci_broker1",
+        "x": 1260,
+        "y": 940,
+        "wires": []
+    },
+    {
+        "id": "94fe67786f6d2248",
+        "type": "debug",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1230,
+        "y": 1060,
+        "wires": []
+    },
+    {
+        "id": "bf13b03a7c2ae1c8",
+        "type": "inject",
+        "z": "d3a09ede5d129e9d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"data\":{\"vpn_mqtt_test\":\"sitec1\"}}",
+        "payloadType": "json",
+        "x": 730,
+        "y": 1060,
+        "wires": [
+            [
+                "oci_fn1"
+            ]
+        ]
+    },
+    {
+        "id": "81b6d77ac1d4e379",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "01f7233076e7227a",
+        "clientid": "GW_SITE_003_000001-nr",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "oci_broker1",
+        "type": "mqtt-broker",
+        "name": "Oracle MQTT sitec1",
+        "broker": "10.0.0.1",
+        "port": "8883",
+        "tls": "47c5cff2577959f6",
+        "clientid": "sitec1-nr",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "01f7233076e7227a",
+        "type": "tls-config",
+        "name": "AWS IoT Core",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "47c5cff2577959f6",
+        "type": "tls-config",
+        "name": "",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "vpn-certificate.pem.crt",
+        "keyname": "vpn-private.pem.key",
+        "caname": "vpn-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    }
+]

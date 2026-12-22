@@ -14,5 +14,5 @@ If no fresh export exists, a file in `current/` is labelled "last built" (the la
 | Site | Machines | current | suggested-update |
 |---|---|---|---|
 | Site A | furnaces, CCM | see `flows/` (live exports, 22 Dec 2026) | not built |
-| Site B | singeing, stenter, CBR | waiting for exports | not built |
-| Site C | bar straightening line | waiting for export | not built (needs its own CALC block for bar length and energy per cycle) |
+| Site B | singeing, stenter, CBR | singeing and CBR: gateway backups 17 Dec 2026. Stenter: offline, two reference files | singeing and CBR: built and tested on Node-RED 2.2.3 / Node.js 12. Stenter: not built |
+| Site C | bar straightening line | gateway export 17 Dec 2026 | not built (needs a `bar` CALC block and a decision on per-bar messages) |

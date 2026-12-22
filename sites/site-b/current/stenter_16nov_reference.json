@@ -1,0 +1,527 @@
+[
+  {
+    "id": "rm_st_tab",
+    "type": "tab",
+    "label": "Stenter (Site B)",
+    "disabled": false,
+    "info": "Site B stenter. PLC read directly over S7 (tcp request), 30 s data message to AWS IoT.\nEdit ONLY the node 'CONFIG' and Deploy.\nPublishing is OFF after every restart until you press ENABLE (or set AUTO_ENABLE = true).\nEvents (start/stop, plc offline, counter resets) stay in the local log + EVENT debug, never sent to AWS.\nEnergy meter is NOT in this flow: it is sent by the gateway UI reporting rule.\nHealth page: http://<gateway-ip>:1880/stenter_now",
+    "env": [],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_inj_cfg",
+    "type": "inject",
+    "name": "load config",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 0.3,
+    "topic": "",
+    "payload": "",
+    "payloadType": "str",
+    "x": 150,
+    "y": 60,
+    "wires": [
+      [
+        "rm_st_cfg"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_cfg",
+    "type": "function",
+    "name": "CONFIG",
+    "func": "// ===================== STENTER CONFIG  (edit ONLY this node, then Deploy) =====================\nvar C = {};\n// --- IDs / topic (data format: {deviceId, deployment_id, gateway_id, data:{...}}) ---\nC.DEPLOY = 'DP_SITE_002';  C.GW = 'GW_SITE_002_000002';  C.CLIENT = 'CL_SITE_002';\nC.TOPIC  = 'HyperGrid/' + C.DEPLOY + '/' + C.GW + '/data';\nC.SEND_TS = false;            // true = also add timestamp + client_id (NOT needed, M300 clock drifts)\n// --- PLC (S7, rack0/slot2 = TSAP 0x0102; if refused try 0x0101) ---\nC.PLC_IP = '192.168.1.20';  C.PLC_PORT = 102;\nC.TSAP_LOCAL = 0x0100;  C.TSAP_REMOTE = 0x0102;\nC.PDU = 480;                   // requested, PLC grants its own (240 on this CPU)\nC.S7_TIMEOUT_MS = 5000;        // no reply -> reconnect\nC.ITEMS_PER_REQ = 16;\nC.SLOW_EVERY = 10;             // 'slow' tags are read every N cycles (cycle = 1 s)\nC.ONLINE_TIMEOUT_MS = 5000;    // no good read for this long -> Plc_online = 0\n// --- reporting ---\nC.SEND_EVERY_S = 30;           // publish interval\nC.RUN_SPEED = 5;               // m/min: Line_Speed_Actual >= this = running (same as FAQTIS downtime rule)\nC.RESET_MAX_M = 100;           // METER_SHIFT fall-back to <= this = real reset (counts cur); bigger = anomaly, nothing counted\n// --- switches ---\nC.AUTO_ENABLE = false;         // false = publishing stays OFF after every restart until you press ENABLE; true when validated\nC.STOP_ENABLED = false;        // true = also read stop-reason input bits (local log only) - polarity not verified yet\nC.STOP_ACTIVE_LOW = true;      // stop input is active when bit = 0 (verify on site)\n// --- local log (kept on the gateway, never sent to AWS) ---\nC.LOGDIR = '/tmp/stenter_log/'; // /tmp is RAM on M300 (lost on reboot); change when a writable folder is known\nC.KEEP_DAYS = 15;\nC.Q_MAX = 3000;                // offline queue (30 s messages) = about 25 h\n\n// --- TAGS: key = FAQTIS name, db / offset = S7 DB.DBD address (all REAL), dec = decimals sent, poll fast/slow ---\nvar T = [];\nfunction t(k, db, off, dec, poll) { T.push({ k: k, db: db, off: off, dec: dec, poll: poll || 'slow' }); }\nt('Line_Speed_Actual',  33,   8, 2, 'fast');\nt('WIDTH_8_ACT',         6, 204, 1, 'fast');\nt('METER_SHIFT',        13,   6, 1, 'fast');   // shift length counter (operator may not reset)\nt('METER_BUNDLE_ROLL',  12,   6, 1, 'fast');   // resets on every roll change\nt('METER_SHED_COLOR',   14,   6, 1, 'fast');   // resets on every shade/colour change\nt('WIDTH_8_SET',         6, 200, 1);\nvar FANACT = [180, 184, 188, 192, 204, 208, 212, 216];\nfor (var i = 0; i < 8; i++) {\n  var n = i + 1;\n  t('CHAMBER_' + n + '_TEMPERATURE_ACT',  3, 136 + 4 * i, 1);\n  t('CHAMBER_' + n + '_TEMPERATURE_SET',  6,  52 + 4 * i, 1);\n  t('CIRCULATION_FAN_SPEED_' + n + '_SET', 6,  92 + 4 * i, 0);\n  t('CIRCULATION_FAN_SPEED_' + n + '_ACT', 3, FANACT[i],  0);\n}\nt('TENSION_ACT',        16,  12, 1);\nt('MOISTURE_ACT',       72,  12, 1);\nt('MOISTURE_SET',        6, 136, 1);\nt('MOISTURE_DWELL_S',    6, 124, 1);\nt('MOISTURE_THRESHOLD',  6, 128, 1);\nt('OVERFEED_TOP_SET',   65,   2, 1);\nt('OVERFEED_BOTTOM_SET',66,   2, 1);\nt('ROLLER_62_SET',      62,   2, 1);\nt('ROLLER_63_SET',      63,   2, 1);\nt('ROLLER_67_SET',      67,   2, 1);\nt('ROLLER_23_SET',      23,  36, 1);\nt('PRODUCTION_SPEED_SET', 6, 264, 1);          // verify against HMI\nC.TAGS = T;\n\n// --- stop-reason inputs [name, input byte, bit]  (only read when STOP_ENABLED) ---\nC.STOP = [\n  ['ESTOP_DESK_INLET',6,7], ['ESTOP_DESK_OUTLET',7,0],\n  ['ESTOP_MONTEX_INLET_LEFT',84,0], ['ESTOP_MONTEX_INLET_RIGHT',84,1], ['PULLCORD_MONTEX_1',92,3],\n  ['SAFETY_CHAIN_INLET_LEFT',84,3], ['SAFETY_CHAIN_INLET_RIGHT',84,4], ['FINGER_PROTECTION_OVERFEED',84,2],\n  ['ENTRY_GUARD_PINNING_LEFT',84,5], ['SAFETY_CHAIN_DELIVERY_LEFT',92,6], ['SAFETY_CHAIN_DELIVERY_RIGHT',92,7],\n  ['DC_LINK_MOTOR_PROT_ERROR',30,0], ['EXHAUST1_DRIVE_TRIP',30,1], ['EXHAUST2_DRIVE_TRIP',30,3],\n  ['BLOWER_1_TRIP',30,5], ['BLOWER_2_TRIP',30,6], ['BLOWER_3_TRIP',30,7], ['BLOWER_4_TRIP',31,0],\n  ['BLOWER_5_TRIP',34,0], ['BLOWER_6_TRIP',34,1], ['BLOWER_7_TRIP',34,2], ['BLOWER_8_TRIP',34,3],\n  ['AIR_PRESSURE_LOW',86,5], ['CHAIN_TOO_LONG_LEFT',86,6], ['CHAIN_TOO_LONG_RIGHT',86,7],\n  ['SCRAY_INLET_TRACTION_DISTURB',9,1], ['STOP_PB_P1',8,2], ['STOP_PB_P3',92,5],\n  ['STOP_SCRAY_INLET',8,1], ['STOP_SCRAY_DELIVERY',8,0]\n];\n// ===============================================================================================\n\n// reset all run-time state on every deploy/start\n['s7','gate','q','vals','bits','lastRead','online','running','acc','lastShift','rt','off','sendN',\n 'tickAt','mqttUp','dropped','prevRoll','prevColor','lastErr'].forEach(function (k) { flow.set(k, undefined); });\nflow.set('cfg', C);\nnode.status({ fill: 'green', shape: 'dot', text: C.TAGS.length + ' tags, PLC ' + C.PLC_IP + ', gate ' + (C.AUTO_ENABLE ? 'ON' : 'OFF') });\nreturn null;\n",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 60,
+    "wires": [],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_inj_tick",
+    "type": "inject",
+    "name": "1 s",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 1.5,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 160,
+    "wires": [
+      [
+        "rm_st_s7",
+        "rm_st_tick"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_s7",
+    "type": "function",
+    "name": "S7 client",
+    "func": "// S7 client over 'tcp request' (sit). Inputs: 1 s tick (any non-Buffer) and replies (Buffer).\n// Output 1 -> tcp request. Output 2 -> collector (one message per finished read cycle).\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nvar s = flow.get('s7');\nif (!s) { s = { state: 'idle', t: 0, buf: null, inflight: null, queue: [], pdu: 240, ref: 1, ticks: 0,\n                errs: {}, cv: {}, bytes: {}, slowDone: false, why: '', cycles: 0 }; }\nvar now = Date.now();\nvar out1 = [];\nvar out2 = null;\n\nfunction frame(b) {\n  var len = 7 + b.length;\n  var f = Buffer.alloc(len);\n  f[0] = 3; f[1] = 0; f.writeUInt16BE(len, 2); f[4] = 2; f[5] = 0xF0; f[6] = 0x80;\n  b.copy(f, 7);\n  return f;\n}\nfunction send(buf) { out1.push({ host: cfg.PLC_IP, port: cfg.PLC_PORT, payload: buf }); s.t = now; }\nfunction hardReset(why) {\n  s.state = 'idle'; s.inflight = null; s.queue = []; s.buf = null; s.cv = {}; s.why = why;\n  out1.push({ host: cfg.PLC_IP, port: cfg.PLC_PORT, reset: true });\n}\nfunction cotpCR() {\n  var a = cfg.TSAP_LOCAL, b = cfg.TSAP_REMOTE;\n  return Buffer.from([3, 0, 0, 22, 17, 0xE0, 0, 0, 0, 1, 0, 0xC1, 2, (a >> 8) & 255, a & 255,\n                      0xC2, 2, (b >> 8) & 255, b & 255, 0xC0, 1, 0x0A]);\n}\nfunction setupComm() {\n  var b = Buffer.alloc(18);\n  b[0] = 0x32; b[1] = 1; s.ref = (s.ref + 1) & 0xFFFF; b.writeUInt16BE(s.ref, 4);\n  b.writeUInt16BE(8, 6); b.writeUInt16BE(0, 8);\n  b[10] = 0xF0; b[11] = 0; b.writeUInt16BE(1, 12); b.writeUInt16BE(1, 14); b.writeUInt16BE(cfg.PDU, 16);\n  return frame(b);\n}\nfunction readReq(items) {\n  var plen = 2 + 12 * items.length;\n  var b = Buffer.alloc(10 + plen);\n  b[0] = 0x32; b[1] = 1; s.ref = (s.ref + 1) & 0xFFFF; b.writeUInt16BE(s.ref, 4);\n  b.writeUInt16BE(plen, 6); b.writeUInt16BE(0, 8);\n  b[10] = 4; b[11] = items.length;\n  var p = 12;\n  for (var i = 0; i < items.length; i++) {\n    var it = items[i];\n    var a = it.off * 8;\n    b[p] = 0x12; b[p + 1] = 0x0A; b[p + 2] = 0x10; b[p + 3] = 0x02;\n    b.writeUInt16BE(it.len, p + 4); b.writeUInt16BE(it.db, p + 6); b[p + 8] = it.area;\n    b[p + 9] = (a >> 16) & 255; b[p + 10] = (a >> 8) & 255; b[p + 11] = a & 255;\n    p += 12;\n  }\n  return frame(b);\n}\nfunction buildCycle() {\n  s.ticks++;\n  var slow = !s.slowDone || (s.ticks % cfg.SLOW_EVERY === 0);\n  var items = [], seen = {};\n  cfg.TAGS.forEach(function (tg) {\n    if (tg.poll === 'fast' || slow) { items.push({ key: tg.k, area: 0x84, db: tg.db, off: tg.off, len: 4, kind: 'real' }); }\n  });\n  if (cfg.STOP_ENABLED) {\n    cfg.STOP.forEach(function (b) {\n      if (!seen[b[1]]) { seen[b[1]] = 1; items.push({ key: 'I' + b[1], area: 0x81, db: 0, off: b[1], len: 1, kind: 'byte' }); }\n    });\n  }\n  s.slowDone = true;\n  var per = Math.max(1, Math.min(cfg.ITEMS_PER_REQ, Math.floor((s.pdu - 14) / 12)));\n  s.queue = [];\n  for (var i = 0; i < items.length; i += per) { s.queue.push(items.slice(i, i + per)); }\n}\nfunction sendNext() {\n  if (!s.queue.length) { return false; }\n  s.inflight = s.queue.shift();\n  send(readReq(s.inflight));\n  return true;\n}\nfunction parseRead(f) {\n  var blk = s.inflight; s.inflight = null;\n  if (f.length < 21 || f[8] !== 3) { return 'bad reply header'; }\n  if (f[17] !== 0 || f[18] !== 0) { return 'S7 error ' + f[17] + '/' + f[18]; }\n  var pos = 21;\n  for (var i = 0; i < blk.length; i++) {\n    var it = blk[i];\n    if (pos + 4 > f.length) { return 'short reply'; }\n    var rc = f[pos];\n    if (rc === 0xFF) {\n      var ts = f[pos + 1], dl = f.readUInt16BE(pos + 2);\n      var nb = (ts === 4 || ts === 3 || ts === 5) ? (dl >> 3) : dl;\n      pos += 4;\n      if (pos + nb > f.length) { return 'short data'; }\n      if (it.kind === 'real' && nb >= 4) {\n        var v = f.readFloatBE(pos);\n        if (isFinite(v)) { s.cv[it.key] = v; delete s.errs[it.key]; } else { s.errs[it.key] = 'nan'; }\n      } else if (it.kind === 'byte' && nb >= 1) { s.bytes[it.off] = f[pos]; }\n      pos += nb;\n      if ((nb & 1) && i < blk.length - 1) { pos++; }\n    } else { pos += 4; s.errs[it.key] = 'rc' + rc; }\n  }\n  return null;\n}\nfunction finishCycle() {\n  var bits = {};\n  if (cfg.STOP_ENABLED) {\n    cfg.STOP.forEach(function (b) {\n      var by = s.bytes[b[1]];\n      if (typeof by === 'number') { bits[b[0]] = (((by >> b[2]) & 1) === (cfg.STOP_ACTIVE_LOW ? 0 : 1)) ? 1 : 0; }\n    });\n  }\n  out2 = { payload: { vals: s.cv, bits: bits, bad: Object.keys(s.errs) } };\n  s.cv = {}; s.cycles++;\n}\nfunction handle(f) {\n  if (s.state === 'cotp') {\n    if (f[5] === 0xD0) { send(setupComm()); s.state = 'setup'; } else { hardReset('connect refused (try TSAP 0x0101)'); }\n  } else if (s.state === 'setup') {\n    if (f.length >= 27 && f[8] === 3 && f[19] === 0xF0) {\n      s.pdu = Math.min(f.readUInt16BE(25), cfg.PDU); s.state = 'ready'; s.why = '';\n    } else { hardReset('setup failed'); }\n  } else if (s.state === 'ready' && s.inflight) {\n    var e = parseRead(f);\n    if (e) { hardReset(e); return; }\n    if (!sendNext()) { finishCycle(); }\n  }\n}\n\nif (Buffer.isBuffer(msg.payload)) {\n  s.buf = s.buf ? Buffer.concat([s.buf, msg.payload]) : msg.payload;\n  while (s.buf && s.buf.length >= 4) {\n    if (s.buf[0] !== 3) { hardReset('bad TPKT'); break; }\n    var L = s.buf.readUInt16BE(2);\n    if (L < 7) { hardReset('bad length'); break; }\n    if (s.buf.length < L) { break; }\n    var fr = s.buf.slice(0, L);\n    s.buf = (s.buf.length > L) ? s.buf.slice(L) : null;\n    handle(fr);\n    if (s.state === 'idle') { break; }\n  }\n} else {\n  if (s.state === 'idle') {\n    s.state = 'cotp'; s.buf = null; s.cv = {};\n    send(cotpCR());\n  } else if ((s.state !== 'ready' || s.inflight) && now - s.t > cfg.S7_TIMEOUT_MS) {\n    hardReset('timeout in ' + s.state);\n  } else if (s.state === 'ready' && !s.inflight) {\n    buildCycle(); sendNext();\n  }\n}\nnode.status({ fill: s.state === 'ready' ? 'green' : 'yellow', shape: 'dot',\n              text: s.state + (s.why ? ' | ' + s.why : '') + ' | cycles ' + s.cycles });\nflow.set('s7', s);\nreturn [out1.length ? out1 : null, out2];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 160,
+    "wires": [
+      [
+        "rm_st_tcp"
+      ],
+      [
+        "rm_st_col"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_tcp",
+    "type": "tcp request",
+    "name": "PLC 102",
+    "server": "",
+    "port": "",
+    "out": "sit",
+    "ret": "buffer",
+    "splitc": "0",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "x": 540,
+    "y": 120,
+    "wires": [
+      [
+        "rm_st_s7"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_col",
+    "type": "function",
+    "name": "Collect + Meter_Delta + events",
+    "func": "// Collector: stores latest values, Meter_Delta from METER_SHIFT, run state, local events (never sent to AWS)\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nvar p = msg.payload;\nvar vals = flow.get('vals') || {};\nvar k;\nfor (k in p.vals) { vals[k] = p.vals[k]; }\nfor (var i = 0; i < p.bad.length; i++) { delete vals[p.bad[i]]; }      // bad tag -> omitted, never an \"error\" string\nflow.set('vals', vals);\nflow.set('lastRead', Date.now());\nif (cfg.STOP_ENABLED) { flow.set('bits', p.bits); }\nvar evs = [];\nfunction ev(o) { o.ts = new Date().toISOString(); evs.push({ payload: o, logtype: 'ev' }); }\n\n// --- Meter_Delta (production metres since last publish) ---\nvar cur = p.vals.METER_SHIFT;\nif (typeof cur === 'number') {\n  var last = flow.get('lastShift');\n  var acc = flow.get('acc') || 0;\n  if (typeof last === 'number') {\n    if (cur >= last) { acc += (cur - last); }                            // normal (also recovers production while PLC was offline)\n    else if (cur <= cfg.RESET_MAX_M) { acc += cur; }                     // counter was reset, new run starts at cur\n    else { ev({ event: 'counter_anomaly', from: last, to: cur }); }      // fell back by a lot: count nothing\n  }\n  flow.set('lastShift', cur); flow.set('acc', acc);\n}\n// --- roll / colour counter resets: log value before reset (local) ---\nvar pr = flow.get('prevRoll');\nif (typeof p.vals.METER_BUNDLE_ROLL === 'number') {\n  if (typeof pr === 'number' && p.vals.METER_BUNDLE_ROLL < pr - 1) { ev({ event: 'roll_reset', before: pr, after: p.vals.METER_BUNDLE_ROLL }); }\n  flow.set('prevRoll', p.vals.METER_BUNDLE_ROLL);\n}\nvar pc = flow.get('prevColor');\nif (typeof p.vals.METER_SHED_COLOR === 'number') {\n  if (typeof pc === 'number' && p.vals.METER_SHED_COLOR < pc - 1) { ev({ event: 'color_reset', before: pc, after: p.vals.METER_SHED_COLOR }); }\n  flow.set('prevColor', p.vals.METER_SHED_COLOR);\n}\n// --- start / stop ---\nvar sp = vals.Line_Speed_Actual;\nif (typeof sp === 'number') {\n  var run = sp >= cfg.RUN_SPEED;\n  var was = flow.get('running');\n  if (was !== undefined && was !== run) {\n    var o = { event: run ? 'machine_start' : 'machine_stop', speed: sp, meter_shift: cur };\n    if (!run && cfg.STOP_ENABLED) {\n      var why = [];\n      for (k in p.bits) { if (p.bits[k] === 1) { why.push(k); } }\n      o.reasons = why;\n    }\n    ev(o);\n  }\n  flow.set('running', run);\n}\nreturn [evs.length ? evs : null];\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 590,
+    "y": 200,
+    "wires": [
+      [
+        "rm_st_dbg_ev",
+        "rm_st_log"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_tick",
+    "type": "function",
+    "name": "1 s accounting",
+    "func": "// 1 s: PLC online/offline accounting, time counters, publish timer\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nvar now = Date.now();\nvar lastT = flow.get('tickAt') || now;\nflow.set('tickAt', now);\nvar dt = (now - lastT) / 1000;\nif (dt < 0 || dt > 5) { dt = 1; }\nvar online = (now - (flow.get('lastRead') || 0)) <= cfg.ONLINE_TIMEOUT_MS;\nvar was = flow.get('online');\nflow.set('online', online);\nvar evs = [];\nif (was !== undefined && was !== online) {\n  evs.push({ payload: { ts: new Date().toISOString(), event: online ? 'plc_online' : 'plc_offline' }, logtype: 'ev' });\n}\nif (online) {\n  if (flow.get('running') === true) { flow.set('rt', (flow.get('rt') || 0) + dt); }\n} else {\n  flow.set('off', (flow.get('off') || 0) + dt);\n}\nvar n = (flow.get('sendN') || 0) + 1;\nvar go = null;\nif (n >= cfg.SEND_EVERY_S) { n = 0; go = { topic: '__send__', payload: 1 }; }\nflow.set('sendN', n);\nnode.status({ fill: online ? 'green' : 'red', shape: 'dot', text: online ? 'PLC online' : 'PLC OFFLINE' });\nreturn [go, evs.length ? evs : null];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 260,
+    "wires": [
+      [
+        "rm_st_tele"
+      ],
+      [
+        "rm_st_dbg_ev",
+        "rm_st_log"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_dbg_ev",
+    "type": "debug",
+    "name": "EVENT (local only)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 840,
+    "y": 240,
+    "wires": [],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_tele",
+    "type": "function",
+    "name": "Build telemetry",
+    "func": "// Builds the 30 s telemetry message: {deviceId, deployment_id, gateway_id, data:{...}}\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nfunction rnd(v, d) { var m = Math.pow(10, d); return Math.round(v * m) / m; }\nvar vals = flow.get('vals') || {};\nvar online = flow.get('online') === true;\nvar d = {};\nd.Plc_online = online ? 1 : 0;\nd.Plc_offline_time_delta = rnd(flow.get('off') || 0, 0);\nd.Running_time_delta = rnd(flow.get('rt') || 0, 0);\nif (online) {\n  cfg.TAGS.forEach(function (tg) {\n    var v = vals[tg.k];\n    if (typeof v === 'number' && isFinite(v)) { d[tg.k] = rnd(v, tg.dec); }\n  });\n  d.Meter_Delta = rnd(flow.get('acc') || 0, 2);\n  flow.set('acc', 0);\n}\nflow.set('rt', 0); flow.set('off', 0);\nvar env = { deviceId: cfg.GW, deployment_id: cfg.DEPLOY, gateway_id: cfg.GW, data: d };\nif (cfg.SEND_TS) { env.timestamp = new Date().toISOString(); env.client_id = cfg.CLIENT; }\nreturn { topic: cfg.TOPIC, payload: env, qos: 1 };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 590,
+    "y": 330,
+    "wires": [
+      [
+        "rm_st_gate",
+        "rm_st_dbg_tele",
+        "rm_st_log"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_dbg_tele",
+    "type": "debug",
+    "name": "TELEMETRY",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 840,
+    "y": 300,
+    "wires": [],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_gate",
+    "type": "function",
+    "name": "Publish gate + queue",
+    "func": "// Publish gate: OFF after restart unless AUTO_ENABLE. Queue while MQTT is down, replay when it is back.\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nvar gate = flow.get('gate');\nif (gate === undefined) { gate = cfg.AUTO_ENABLE; flow.set('gate', gate); }\nvar up = flow.get('mqttUp') === true;\nvar q = flow.get('q') || [];\nvar out = [];\n\nif (msg.status) {                                         // from the mqtt status node\n  up = (msg.status.fill === 'green');\n  flow.set('mqttUp', up);\n} else if (msg.topic === '__ctl__') {                     // ENABLE / DISABLE inject\n  gate = (msg.payload === true); flow.set('gate', gate);\n} else if (msg.topic !== '__flush__') {                   // telemetry\n  if (!gate) { flow.set('dropped', (flow.get('dropped') || 0) + 1); }\n  else {\n    q.push({ topic: msg.topic, payload: msg.payload, qos: 1 });\n    while (q.length > cfg.Q_MAX) { q.shift(); }\n  }\n}\nif (gate && up) {                                         // send oldest first, max 20 per call\n  while (q.length && out.length < 20) { out.push(q.shift()); }\n}\nflow.set('q', q);\nnode.status({ fill: !gate ? 'red' : (up ? 'green' : 'yellow'), shape: 'dot',\n              text: (gate ? 'gate ON' : 'gate OFF') + ' | mqtt ' + (up ? 'up' : 'down') + ' | queued ' + q.length });\nreturn [out.length ? out : null];\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 840,
+    "y": 360,
+    "wires": [
+      [
+        "rm_st_mqtt"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_mqtt",
+    "type": "mqtt out",
+    "name": "AWS Publish Stenter",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "87987c695578cbf3",
+    "x": 1090,
+    "y": 360,
+    "wires": [],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_mqstat",
+    "type": "status",
+    "name": "mqtt status",
+    "scope": [
+      "rm_st_mqtt"
+    ],
+    "x": 600,
+    "y": 420,
+    "wires": [
+      [
+        "rm_st_gate"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_inj_flush",
+    "type": "inject",
+    "name": "flush 2 s",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "2",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 3,
+    "topic": "__flush__",
+    "payload": "",
+    "payloadType": "str",
+    "x": 600,
+    "y": 470,
+    "wires": [
+      [
+        "rm_st_gate"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_inj_en",
+    "type": "inject",
+    "name": "ENABLE publish",
+    "props": [
+      {
+        "p": "payload",
+        "v": "true",
+        "vt": "bool"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "__ctl__",
+    "payload": "true",
+    "payloadType": "bool",
+    "x": 600,
+    "y": 520,
+    "wires": [
+      [
+        "rm_st_gate"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_inj_dis",
+    "type": "inject",
+    "name": "DISABLE publish",
+    "props": [
+      {
+        "p": "payload",
+        "v": "false",
+        "vt": "bool"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "__ctl__",
+    "payload": "false",
+    "payloadType": "bool",
+    "x": 600,
+    "y": 570,
+    "wires": [
+      [
+        "rm_st_gate"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_log",
+    "type": "function",
+    "name": "Local log",
+    "func": "// Local log (jsonl per day). Telemetry and events only; never sent to AWS.\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nfunction two(n) { return (n < 10 ? '0' : '') + n; }\nvar dte = new Date();\nvar ds = dte.getFullYear() + two(dte.getMonth() + 1) + two(dte.getDate());\nvar ev = (msg.logtype === 'ev');\nvar rec = ev ? msg.payload : { ts: dte.toISOString(), data: msg.payload.data };\nreturn { filename: cfg.LOGDIR + (ev ? 'events-' : 'tele-') + ds + '.jsonl', payload: JSON.stringify(rec) + '\\n' };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 840,
+    "y": 440,
+    "wires": [
+      [
+        "rm_st_file"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_file",
+    "type": "file",
+    "name": "log file",
+    "filename": "filename",
+    "filenameType": "msg",
+    "appendNewline": false,
+    "createDir": true,
+    "overwriteFile": "false",
+    "encoding": "none",
+    "x": 1060,
+    "y": 440,
+    "wires": [
+      []
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_inj_purge",
+    "type": "inject",
+    "name": "daily 02:30 purge",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "30 2 * * *",
+    "once": false,
+    "onceDelay": 0.5,
+    "topic": "",
+    "payload": "",
+    "payloadType": "str",
+    "x": 150,
+    "y": 640,
+    "wires": [
+      [
+        "rm_st_purge"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_purge",
+    "type": "function",
+    "name": "Old log files",
+    "func": "// Daily: delete log files older than KEEP_DAYS (one file per day per type)\nvar cfg = flow.get('cfg');\nif (!cfg) { return null; }\nfunction two(n) { return (n < 10 ? '0' : '') + n; }\nvar d = new Date(Date.now() - cfg.KEEP_DAYS * 86400000);\nvar ds = d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate());\nreturn [[{ filename: cfg.LOGDIR + 'tele-' + ds + '.jsonl' }, { filename: cfg.LOGDIR + 'events-' + ds + '.jsonl' }]];\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 640,
+    "wires": [
+      [
+        "rm_st_filedel"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_filedel",
+    "type": "file",
+    "name": "delete old",
+    "filename": "filename",
+    "filenameType": "msg",
+    "appendNewline": false,
+    "createDir": false,
+    "overwriteFile": "delete",
+    "encoding": "none",
+    "x": 540,
+    "y": 640,
+    "wires": [
+      []
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_http",
+    "type": "http in",
+    "name": "",
+    "url": "/stenter_now",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 720,
+    "wires": [
+      [
+        "rm_st_now"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_now",
+    "type": "function",
+    "name": "Health + values",
+    "func": "// GET /stenter_now : quick health + latest values (for troubleshooting)\nvar cfg = flow.get('cfg');\nvar s = flow.get('s7') || {};\nvar q = flow.get('q') || [];\nmsg.payload = {\n  plc_online: flow.get('online') === true,\n  s7: { state: s.state, why: s.why, pdu: s.pdu, cycles: s.cycles, item_errors: s.errs },\n  gate: flow.get('gate'), mqtt_up: flow.get('mqttUp') === true, queued: q.length, dropped_while_gate_off: flow.get('dropped') || 0,\n  running: flow.get('running'), meter_delta_pending: flow.get('acc'), last_meter_shift: flow.get('lastShift'),\n  vals: flow.get('vals'), stop_bits: flow.get('bits'),\n  config_loaded: !!cfg\n};\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json' };\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 720,
+    "wires": [
+      [
+        "rm_st_httpres"
+      ]
+    ],
+    "z": "rm_st_tab"
+  },
+  {
+    "id": "rm_st_httpres",
+    "type": "http response",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 540,
+    "y": 720,
+    "wires": [],
+    "z": "rm_st_tab"
+  }
+]

@@ -1,0 +1,727 @@
+[
+    {
+        "id": "cbrOee",
+        "type": "tab",
+        "label": "CBR OEE -> FAQTIS",
+        "disabled": false,
+        "info": "CBR PLC (Modbus TCP, read-only, one request in flight) -> 30 s summary -> AWS IoT. Publishing stays OFF after every restart until you click ENABLE (or open /push/on)."
+    },
+    {
+        "id": "iInit",
+        "type": "inject",
+        "z": "cbrOee",
+        "name": "init once",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 60,
+        "wires": [
+            [
+                "fInit"
+            ]
+        ]
+    },
+    {
+        "id": "fInit",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "config + init",
+        "func": "var cfg = {\n LOGDIR: '/tmp/cbr_log/',\n DEPLOY: 'DP_SITE_002', GW: 'GW_SITE_002_000003', CLIENT: 'CL_SITE_002',\n TOPIC: 'HyperGrid/DP_SITE_002/GW_SITE_002_000003/data',   // CONFIRM this topic\n FORMAT: 'ccm',            // 'ccm' = {deployment_id, gateway_id, timestamp (ISO), data}   'm300' = {deviceId, deployment_id, gateway_id, data, timestamp (ms), client_id}\n LENGTH_MODE: 'delta',     // 'delta' = metres made since the last send (30 s), 'total' = running total since Node-RED started\n OEE_KEYS: true,           // also send Plc_online, Plc_offline_time_delta, Running_time_delta\n PLC: { ip: '192.168.1.10', port: 502, unit: 1 },\n RUN_SPEED: 5, OFFLINE_AFTER_MS: 10000, KEY_STALE_MS: 30000, REPLY_TIMEOUT_MS: 1500, MAX_GAP_MS: 15000,\n SEQ: ['speed','sets','speed','acts','speed','state'],\n BLOCKS: { speed:{s:337,n:1}, sets:{s:1,n:111}, acts:{s:201,n:9}, state:{s:516,n:2} },\n MAP: [ ['Speed_Sethmi',2,1],['Water_1',65,1],['Water_2',66,1],\n  ['WASHBOX_1_TEMP_SET',101,0.1],['WASHBOX_2_TEMP_SET',102,0.1],['WASHBOX_3_TEMP_SET',103,0.1],\n  ['WASHBOX_4_TEMP_SET',104,0.1],['WASHBOX_5_TEMP_SET',105,0.1],['WASHBOX_6_TEMP_SET',106,0.1],['Steamer_Set',111,0.1],\n  ['WASHBOX_1_TEMP',201,0.1],['WASHBOX_2_TEMP',202,0.1],['WASHBOX_3_TEMP',203,0.1],\n  ['WASHBOX_4_TEMP',204,0.1],['WASHBOX_5_TEMP',205,0.1],['WASHBOX_6_TEMP',206,0.1],['Steamer_Act',209,0.1],\n  ['Machine_State',516,1] ],\n ORDER: ['Steamer_Act','Steamer_Set','Speed_Sethmi','Speed_Act','Machine_State','Water_1','Water_2',\n  'WASHBOX_1_TEMP_SET','WASHBOX_1_TEMP','WASHBOX_2_TEMP_SET','WASHBOX_2_TEMP','WASHBOX_3_TEMP_SET','WASHBOX_3_TEMP',\n  'WASHBOX_4_TEMP_SET','WASHBOX_4_TEMP','WASHBOX_5_TEMP_SET','WASHBOX_5_TEMP','WASHBOX_6_TEMP_SET','WASHBOX_6_TEMP']\n};\nglobal.set('cfg',cfg);\nglobal.set('publish_on', true);   // start sending after every Deploy/restart (no manual ENABLE needed)\nflow.set('S', { online:false, everOnline:false, lastGood:0, offSince:Date.now(), blockTs:{}, vals:{}, run:null, spTs:0, spVal:null, lenPending:0, lenTotal:0,\n  win:{ start:Date.now(), runS:0, offS:0, polls:0, timeouts:0, errors:0 } });\nflow.set('inflight', null); flow.set('i', 0); flow.set('rx', null);\nnode.status({fill:'blue',shape:'dot',text:'config loaded'});\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "iKick",
+        "type": "inject",
+        "z": "cbrOee",
+        "name": "poll kick 1s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "3",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 140,
+        "wires": [
+            [
+                "fSched"
+            ]
+        ]
+    },
+    {
+        "id": "fSched",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "scheduler (one request in flight)",
+        "func": "var cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nvar now=Date.now();\nvar inf=flow.get('inflight');\nif(inf){\n  if(now-inf.t<cfg.REPLY_TIMEOUT_MS){return null;}\n  S.win.timeouts++;\n  flow.set('inflight',null);\n}else if(msg.loop!==true&&now-(flow.get('lastReply')||0)<2000){\n  return null;                                  // the polling loop is alive: the 1 s kick only acts as a watchdog\n}\nvar i=flow.get('i')||0;\nflow.set('i',i+1);\nvar name=cfg.SEQ[i%cfg.SEQ.length];\nvar bl=cfg.BLOCKS[name];\nvar tid=((flow.get('tid')||0)+1)&0xFFFF;\nflow.set('tid',tid);\nS.win.polls++;\nflow.set('inflight',{name:name,tid:tid,t:now});\nvar b=Buffer.alloc(12);\nb.writeUInt16BE(tid,0);b.writeUInt16BE(0,2);b.writeUInt16BE(6,4);\nb.writeUInt8(cfg.PLC.unit,6);b.writeUInt8(3,7);\nb.writeUInt16BE(bl.s-1,8);b.writeUInt16BE(bl.n,10);      // register numbers as in the M300 (1-based)\nmsg.payload=b;msg.host=cfg.PLC.ip;msg.port=cfg.PLC.port;\nflow.set('S',S);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 140,
+        "wires": [
+            [
+                "tcpPlc"
+            ]
+        ]
+    },
+    {
+        "id": "tcpPlc",
+        "type": "tcp request",
+        "z": "cbrOee",
+        "name": "PLC (host/port from config)",
+        "server": "",
+        "port": "",
+        "out": "sit",
+        "ret": "buffer",
+        "splitc": "0",
+        "newline": "",
+        "tls": "",
+        "x": 620,
+        "y": 140,
+        "wires": [
+            [
+                "fDec"
+            ]
+        ]
+    },
+    {
+        "id": "fDec",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "decode + length",
+        "func": "var cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nvar chunk=msg.payload;\nif(!Buffer.isBuffer(chunk)){return null;}\nvar rx=flow.get('rx');\nrx=(rx&&rx.length)?Buffer.concat([rx,chunk]):chunk;\nvar trig=false;\nwhile(rx.length>=7){\n  var len=6+rx.readUInt16BE(4);\n  if(len>300||len<9){rx=Buffer.alloc(0);break;}          // garbage: start again\n  if(rx.length<len){break;}                               // wait for the rest of the reply\n  var f=rx.slice(0,len);rx=rx.slice(len);\n  if(handle(f)){trig=true;}\n}\nflow.set('rx',rx);\nflow.set('S',S);\nreturn trig?{payload:1,loop:true}:null;\n\nfunction handle(f){\n  var inf=flow.get('inflight');\n  if(!inf||f.readUInt16BE(0)!==inf.tid){return false;}    // not the reply we are waiting for\n  var now=Date.now(),bl=cfg.BLOCKS[inf.name];\n  flow.set('inflight',null);\n  flow.set('lastReply',now);\n  S.lastGood=now;\n  if(f[7]&0x80){S.win.errors++;node.warn(inf.name+': Modbus exception '+f[8]);return true;}\n  var n=f[8]/2;\n  if(n!==bl.n){return true;}\n  function reg(i){return f.readUInt16BE(9+2*i);}\n  S.blockTs[inf.name]=now;\n  if(inf.name==='speed'){\n    var sp=reg(0);\n    if(sp<=300){\n      if(S.spVal!==null&&now-S.spTs<=cfg.MAX_GAP_MS){\n        var m=(S.spVal+sp)/2*(now-S.spTs)/60000;        // metres = speed (m/min) x minutes\n        S.lenPending+=m;S.lenTotal+=m;\n      }\n      S.spTs=now;S.spVal=sp;S.vals.Speed_Act=sp;\n    }\n  }else{\n    cfg.MAP.forEach(function(m){var i=m[1]-bl.s;if(i>=0&&i<n){S.vals[m[0]]=+(reg(i)*m[2]).toFixed(1);}});\n  }\n  return true;\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 220,
+        "wires": [
+            [
+                "dly"
+            ]
+        ]
+    },
+    {
+        "id": "dly",
+        "type": "delay",
+        "z": "cbrOee",
+        "name": "500 ms between requests",
+        "pauseType": "delay",
+        "timeout": "500",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 620,
+        "y": 220,
+        "wires": [
+            [
+                "fSched"
+            ]
+        ]
+    },
+    {
+        "id": "iTick",
+        "type": "inject",
+        "z": "cbrOee",
+        "name": "1s tick",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 100,
+        "y": 300,
+        "wires": [
+            [
+                "fTick"
+            ]
+        ]
+    },
+    {
+        "id": "fTick",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "1s accounting + PLC online/offline",
+        "func": "var cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nvar now=Date.now(),w=S.win,out=[];\nfunction mk(type,data){return {payload:{deployment_id:cfg.DEPLOY,gateway_id:cfg.GW,event:type,timestamp:new Date(now).toISOString(),data:data}};}\nvar was=S.online;\nvar keyOk=['speed','sets','acts'].every(function(k){return S.blockTs[k]&&now-S.blockTs[k]<=cfg.KEY_STALE_MS;});\nS.online=(now-S.lastGood)<=cfg.OFFLINE_AFTER_MS&&keyOk;\nif(was&&!S.online){S.offSince=S.lastGood||now;out.push(mk('plc_offline',{last_good:S.lastGood?new Date(S.lastGood).toISOString():null}));}\nif(!was&&S.online){if(S.everOnline){out.push(mk('plc_online',{outage_s:Math.round((now-(S.offSince||now))/1000)}));}S.everOnline=true;}\nif(!S.online){w.offS++;S.run=null;}\nelse{\n  var sp=S.vals.Speed_Act;\n  var run=typeof sp==='number'&&sp>cfg.RUN_SPEED;\n  if(S.run!==null&&S.run!==run){out.push(mk('run_change',{running:run?1:0,speed:sp}));}\n  S.run=run;\n  if(run){w.runS++;}\n}\nflow.set('S',S);\nreturn out.length?[out]:null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 300,
+        "wires": [
+            [
+                "fEv"
+            ]
+        ]
+    },
+    {
+        "id": "fEv",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "event hub (screen + log)",
+        "func": "var cfg=global.get('cfg');\nvar e=msg.payload;\nvar ist=new Date(Date.now()+19800000),ymd=ist.toISOString().slice(0,10).replace(/-/g,'');\nreturn [{topic:'HyperGrid/'+cfg.DEPLOY+'/'+e.gateway_id+'/event',payload:e},{filename:cfg.LOGDIR+'events_'+ymd+'.jsonl',payload:JSON.stringify(e)+'\\n'}];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 300,
+        "wires": [
+            [
+                "dEv"
+            ],
+            [
+                "fLog"
+            ]
+        ]
+    },
+    {
+        "id": "dEv",
+        "type": "debug",
+        "z": "cbrOee",
+        "name": "event (NOT sent)",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 860,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "iSum",
+        "type": "inject",
+        "z": "cbrOee",
+        "name": "every 30 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "20",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 100,
+        "y": 400,
+        "wires": [
+            [
+                "fSum"
+            ]
+        ]
+    },
+    {
+        "id": "fSum",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "30 s summary (preview or send)",
+        "func": "var cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nvar now=Date.now(),w=S.win;\nvar ist=new Date(now+19800000),ymd=ist.toISOString().slice(0,10).replace(/-/g,'');\nvar on=global.get('publish_on')===true,up=flow.get('mqttUp')===true;\nif(on&&!up){node.status({fill:'red',shape:'ring',text:'PUSH ON but MQTT not connected - kept for the next send'});return null;}\nvar data={};\nfunction put(k,v){if(typeof v==='number'&&isFinite(v)){data[k]=v;}}\nfunction fresh(b){return !!S.blockTs[b]&&now-S.blockTs[b]<=cfg.KEY_STALE_MS;}\nif(S.online){\n  cfg.ORDER.forEach(function(k){if(k==='Machine_State'&&!fresh('state')){return;}put(k,S.vals[k]);});\n}\nif(S.online||S.lenPending>0){put('Length_Calculated',cfg.LENGTH_MODE==='total'?+S.lenTotal.toFixed(2):+S.lenPending.toFixed(2));}\nif(cfg.OEE_KEYS){put('Plc_online',S.online?1:0);put('Plc_offline_time_delta',w.offS);put('Running_time_delta',w.runS);}\nvar rec=(cfg.FORMAT==='m300')\n ?{deviceId:cfg.GW,deployment_id:cfg.DEPLOY,gateway_id:cfg.GW,data:data,timestamp:now,client_id:cfg.CLIENT}\n :{deployment_id:cfg.DEPLOY,gateway_id:cfg.GW,timestamp:new Date(now).toISOString(),data:data};\nvar logRec={sent:on,window_s:Math.round((now-w.start)/1000),polls:w.polls,timeouts:w.timeouts,errors:w.errors,payload:rec};\nS.win={start:now,runS:0,offS:0,polls:0,timeouts:0,errors:0};\nS.lenPending=0;\nflow.set('S',S);\nnode.status({fill:on?'green':'grey',shape:'dot',text:(on?'SENT ':'PREVIEW only ')+Object.keys(data).length+' fields'});\nreturn [on?{topic:cfg.TOPIC,payload:rec}:null,{topic:on?'SENT to '+cfg.TOPIC:'PREVIEW - not sent',payload:rec},{filename:cfg.LOGDIR+'cbr_'+ymd+'.jsonl',payload:JSON.stringify(logRec)+'\\n'}];",
+        "outputs": 3,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 400,
+        "wires": [
+            [
+                "mOut",
+                "oci_fn1"
+            ],
+            [
+                "dPay"
+            ],
+            [
+                "fLog"
+            ]
+        ]
+    },
+    {
+        "id": "dPay",
+        "type": "debug",
+        "z": "cbrOee",
+        "name": "WOULD PUBLISH / SENT",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "mOut",
+        "type": "mqtt out",
+        "z": "cbrOee",
+        "name": "AWS Publish CBR",
+        "topic": "HyperGrid/DP_SITE_002/GW_SITE_002_000003/data",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "cbrBroker",
+        "x": 650,
+        "y": 450,
+        "wires": []
+    },
+    {
+        "id": "fLog",
+        "type": "file",
+        "z": "cbrOee",
+        "name": "local log (append)",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 640,
+        "y": 500,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "sMq",
+        "type": "status",
+        "z": "cbrOee",
+        "name": "mqtt status",
+        "scope": [
+            "mOut"
+        ],
+        "x": 100,
+        "y": 560,
+        "wires": [
+            [
+                "fUp"
+            ]
+        ]
+    },
+    {
+        "id": "fUp",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "MQTT up/down",
+        "func": "var up=!!(msg.status&&msg.status.fill==='green');\nflow.set('mqttUp',up);\nnode.status({fill:up?'green':'red',shape:'dot',text:up?'MQTT connected':'MQTT not connected'});\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "iOn",
+        "type": "inject",
+        "z": "cbrOee",
+        "name": "ENABLE publishing",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "on",
+        "payload": "",
+        "payloadType": "date",
+        "x": 120,
+        "y": 640,
+        "wires": [
+            [
+                "fGate"
+            ]
+        ]
+    },
+    {
+        "id": "iOff",
+        "type": "inject",
+        "z": "cbrOee",
+        "name": "DISABLE publishing",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "off",
+        "payload": "",
+        "payloadType": "date",
+        "x": 120,
+        "y": 690,
+        "wires": [
+            [
+                "fGate"
+            ]
+        ]
+    },
+    {
+        "id": "hOn",
+        "type": "http in",
+        "z": "cbrOee",
+        "name": "GET /push/on",
+        "url": "/push/on",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 110,
+        "y": 740,
+        "wires": [
+            [
+                "fGate"
+            ]
+        ]
+    },
+    {
+        "id": "hOff",
+        "type": "http in",
+        "z": "cbrOee",
+        "name": "GET /push/off",
+        "url": "/push/off",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 110,
+        "y": 790,
+        "wires": [
+            [
+                "fGate"
+            ]
+        ]
+    },
+    {
+        "id": "fGate",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "set publish gate",
+        "func": "var url=(msg.req&&msg.req.url)||'';\nvar on=(msg.topic==='on')||/\\/push\\/on/.test(url);\nglobal.set('publish_on',on);\nnode.status(on?{fill:'green',shape:'dot',text:'publishing ENABLED'}:{fill:'grey',shape:'ring',text:'publishing DISABLED'});\nif(!msg.res){return null;}\nmsg.payload={publish_enabled:on};msg.statusCode=200;msg.headers={'Content-Type':'application/json'};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 700,
+        "wires": [
+            [
+                "hResG"
+            ]
+        ]
+    },
+    {
+        "id": "hResG",
+        "type": "http response",
+        "z": "cbrOee",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 560,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "id": "hNow",
+        "type": "http in",
+        "z": "cbrOee",
+        "name": "GET /cbr_now",
+        "url": "/cbr_now",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 110,
+        "y": 860,
+        "wires": [
+            [
+                "fNow"
+            ]
+        ]
+    },
+    {
+        "id": "fNow",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "current values",
+        "func": "var S=flow.get('S')||{};\nmsg.payload={publish_enabled:global.get('publish_on')===true,mqtt_up:flow.get('mqttUp')===true,plc_online:S.online,running:S.run,\n  speed_act:S.vals&&S.vals.Speed_Act,length_pending_m:S.lenPending&&+S.lenPending.toFixed(2),length_total_m:S.lenTotal&&+S.lenTotal.toFixed(2),\n  window:S.win,block_age_s:Object.keys(S.blockTs||{}).reduce(function(o,k){o[k]=Math.round((Date.now()-S.blockTs[k])/1000);return o;},{}),values:S.vals};\nmsg.headers={'Content-Type':'application/json'};msg.statusCode=200;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 860,
+        "wires": [
+            [
+                "hResN"
+            ]
+        ]
+    },
+    {
+        "id": "hResN",
+        "type": "http response",
+        "z": "cbrOee",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 560,
+        "y": 860,
+        "wires": []
+    },
+    {
+        "id": "iPurge",
+        "type": "inject",
+        "z": "cbrOee",
+        "name": "daily 00:01 purge",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "01 00 * * *",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 930,
+        "wires": [
+            [
+                "fPurge"
+            ]
+        ]
+    },
+    {
+        "id": "fPurge",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "files older than 7 days",
+        "func": "var cfg=global.get('cfg');\nif(!cfg){return null;}\nvar d=new Date(Date.now()+19800000-7*86400000);\nvar ymd=d.toISOString().slice(0,10).replace(/-/g,'');\nreturn [['cbr','events'].map(function(n){return {filename:cfg.LOGDIR+n+'_'+ymd+'.jsonl'};})];",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 940,
+        "wires": [
+            [
+                "fDel"
+            ]
+        ]
+    },
+    {
+        "id": "fDel",
+        "type": "file",
+        "z": "cbrOee",
+        "name": "delete old file",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "delete",
+        "encoding": "none",
+        "x": 580,
+        "y": 930,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "oci_fn1",
+        "type": "function",
+        "z": "cbrOee",
+        "name": "VPN MQTT build (CONFIG)",
+        "func": "// VPN MQTT build  -  put this between the data you already send to AWS and the \"VPN MQTT\" out node.\n// Wire the SAME node that feeds the AWS MQTT out into this function as well. Nothing else to configure.\n\n// ---- CONFIG (edit only this block) -------------------------------------------------------------\n// topic_base follows the machine name kept in the dashboard (Certificates page -> MQTT shows the current one).\nconst CONFIG = {\n    topic_base: 'oci/siteb/siteb-cbr/0-1',        // oci/<client>/<machine>/<ip-last-two>\n    gateway_id: 'siteb-cbr',\n    client_id: 'siteb-cbr-nr',\n    deployment_id: ''\n};\n// ---- do not edit below -------------------------------------------------------------------------\n\nlet p = msg.payload;\nif (Buffer.isBuffer(p)) p = p.toString();\nif (typeof p === 'string') {\n    try { p = JSON.parse(p); } catch (e) {\n        node.status({ fill: 'red', shape: 'ring', text: 'payload is not JSON - not sent' });\n        return null;\n    }\n}\nif (!p || typeof p !== 'object' || Array.isArray(p)) {\n    node.status({ fill: 'red', shape: 'ring', text: 'payload is not a JSON object - not sent' });\n    return null;\n}\n\n// Same JSON as AWS. Only identity fields are added, and only when the message has the usual\n// envelope (data / Data / machines) and does not already carry them; a flat message stays flat.\nconst out = Object.assign({}, p);\nconst enveloped = out.data !== undefined || out.Data !== undefined || out.machines !== undefined || out.Machines !== undefined;\nif (enveloped) {\n    if (out.gateway_id === undefined && out.Gateway_Id === undefined) out.gateway_id = CONFIG.gateway_id;\n    if (CONFIG.deployment_id && out.deployment_id === undefined && out.Deployment_Id === undefined) out.deployment_id = CONFIG.deployment_id;\n    out.client_id = CONFIG.client_id;\n}\n\nnode.status({ fill: 'green', shape: 'dot', text: CONFIG.topic_base + '/data' });\n// A new message object: whatever continues to the AWS node is not touched.\nreturn { topic: CONFIG.topic_base + '/data', payload: JSON.stringify(out), qos: 1, retain: false };\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 640,
+        "y": 620,
+        "wires": [
+            [
+                "oci_out1"
+            ]
+        ]
+    },
+    {
+        "id": "oci_out1",
+        "type": "mqtt out",
+        "z": "cbrOee",
+        "name": "Oracle Publish siteb-cbr",
+        "topic": "oci/siteb/siteb-vpn/0-2/data",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "e62cd319bd840e0a",
+        "x": 920,
+        "y": 620,
+        "wires": []
+    },
+    {
+        "id": "cbrBroker",
+        "type": "mqtt-broker",
+        "name": "AWS IoT",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "cbrTls",
+        "clientid": "GW_SITE_002_000003",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "e62cd319bd840e0a",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "10.0.0.1",
+        "port": "8883",
+        "tls": "2ca9d02bfe22e265",
+        "clientid": "siteb-vpn-nr",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "cbrTls",
+        "type": "tls-config",
+        "name": "AWS IoT Core CBR",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "2ca9d02bfe22e265",
+        "type": "tls-config",
+        "name": "",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "vpn-certificate.pem.crt",
+        "keyname": "vpn-private.pem.key",
+        "caname": "vpn-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    }
+]

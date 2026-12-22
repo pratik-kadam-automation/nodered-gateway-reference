@@ -1,0 +1,1154 @@
+[
+ {
+  "id": "nrs_t_cfg",
+  "type": "tab",
+  "label": "1 CONFIG (edit)",
+  "disabled": false,
+  "info": "## DO / DON'T (read this first)\n**DO**\n- Edit only CONFIG (tab 1) and the points on SOURCES (tab 2). Deploy, then click \"load config on deploy\".\n- Keep the log folder under `/usr/data/program/` (flash), plain name like `site_log`.\n- Set `mqtt_on:false` while testing, `true` only when FAQTIS parameters exist and the broker is set.\n- Make the key names match the FAQTIS reference names exactly (use `prefix`, `keys:{}`, `send:[]`).\n- Use the SHOW STATE button or `/<name>/state` first when something looks wrong.\n- Keep one master copy of this file; send new CALC blocks back to be merged into it.\n\n**DON'T**\n- Don't edit GATE, LOG, PURGE, STATE or the HTTP tab.\n- Don't use `/tmp` for the log (lost on reboot).\n- Don't leave the Site A furnace machines (F1-F4) in CONFIG at another site.\n- Don't paste certificates or keys into CONFIG or any node.\n- Don't add `?.` or `??` in CALC (Node 12 on the M300 does not support them).\n- Don't put events, text or `null` in the data sent to the cloud.\n- Don't type a machine id with spaces or symbols (letters, digits, `_` only).\n\n# Node-RED standard v4 (PUSR M300, Node-RED 2.2.3, Node 12 safe)\n\nOne flow for every plant. This file is the neutral base for every plant (one example machine `M1`, type `plain`). Furnace config is shown under Machine types.\nAny machine from any domain: `type:'plain'` + `tags:{}` needs no code. Only special logic (like furnace heat detection) needs a block in CALC.\nThen edit only the places in the table.\n\n| What changes per plant | Where | How |\n|---|---|---|\n| Ids, intervals, log folder, machines, tags, key names | tab 1 CONFIG, node **CONFIG** | edit the text, Deploy, click \"load config on deploy\" |\n| Where readings come from | tab 2 SOURCES | edge get + Change pair per point, OR `site.modbus` in CONFIG (no node edits) |\n| Broker / certificates | tab 3 CORE, nodes \"AWS Publish\" (and \"VPN Publish\") | pick your existing broker config, as today |\n| Different machine LOGIC (rare) | tab 3 CORE, node **CALC** only | add one `TYPE.xxx = function (c) {...}` block, then use `type:'xxx'` in CONFIG |\n\nNever edit: GATE, LOG, PURGE, STATE, tab 4 HTTP.\n\n## Web address\nThe viewer address name comes from CONFIG: `site.http`. Default = 2nd part of `deployment_id` (DP_SITEB_001 -> `siteb`). Pages: `http://GATEWAY-IP:1880/siteb/view`. Nothing to edit in the HTTP tab.\n\n## Rules\n1. A reading enters CALC as `msg.topic = \"<MachineId>.<point name>\"`, `msg.payload = number`.\n2. Key sent to FAQTIS = `prefix + Name`. Rename with `keys:{Name:'Other'}`, limit with `send:['Name',...]`, keep a machine off the cloud with `mqtt:false`.\n3. Message: `{deployment_id, gateway_id, data:{...}}` every `send_every_s`. No events, no timestamp (`timestamp:true` adds the ISO field, CCM style). `merge:true` = one message for all machines, `false` = one per machine.\n4. A reading older than `stale_s` counts as offline: its keys are left out (never null, never \"error\").\n5. Counts that must not be lost (furnace `Bn`) stay \"waiting\" while MQTT is off and go out with the first message after ENABLE. Window figures (`dkWh`, deltas) restart every message; the log keeps the record.\n6. GATE: after every restart it follows `mqtt_on`. DISABLE switches MQTT back on by itself after `auto_on_h` hours. The log keeps writing either way.\n7. Log: one CSV per machine per day, `raw-YYYYMMDD-<Machine>.csv` in `site.log.dir` (flash, never /tmp). PURGE (hourly) deletes the oldest day while the folder is over `max_mb` or free flash is under `min_free_mb`. It never deletes today's files.\n\n## Machine types (CONFIG templates)\nEvery machine can also carry `tags:{}`:\n`Name:{src:'point', kind:'inst|bool|cum|delta|integrate', scale, offset, dec, max_step, rollover, when_run, skip_zero}`\n`delta` = counter increase per window (reset/rollover safe). `integrate` = speed x time (m/min -> metres). `when_run` counts only while the machine runs. `skip_zero` leaves the key out when 0.\n\n**furnace** (Site A, preset file): `{type:'furnace', prefix:'F1_', in:{kw:[..], kwh:[..]}, p:{on_kw, start_kw, start_s, end_kw, end_hold_s, min_min, min_kwh, kwh_max_jump}}`\nSends `kW kWh dkWh On Run Bn LkWh LMin`.\n\n**line** (singeing, stenter, CBR): `in:{speed:'point'}`, `p:{run_speed:5, run_hold_s:30}`.\nSends `Speed Run Plc_online Run_s Offline_s` plus your tags.\n- Singeing (only metres, only while running):\n  `SG:{type:'line', prefix:'', in:{speed:'Machine_Actual_Speed_HMI'}, send:['Length_Delta'], tags:{Length_Delta:{src:'Actual_Length_Meter_Totalizer', kind:'delta', when_run:true, skip_zero:true, max_step:500}}}`\n- CBR (Modbus, same keys as today):\n  `L1:{type:'line', prefix:'', in:{speed:'Speed_Act'}, keys:{Speed:'Speed_Act', Run_s:'Running_time_delta', Offline_s:'Plc_offline_time_delta'}, send:['Speed','Plc_online','Run_s','Offline_s','Length_Calculated','WASHBOX_1_TEMP'], tags:{Length_Calculated:{src:'Speed_Act', kind:'integrate'}, WASHBOX_1_TEMP:{src:'WASHBOX_1_TEMP'}}}`\n  plus one `tags` entry per register you send (`scale` is done in the Modbus map).\n\n**cycle** (counter machines, CCM strands): `S1:{type:'cycle', prefix:'S1_', in:{count:'Cut_Count', cycle_time:'optional'}}` -> `Cycle_Count`, `Cycle_Delta`, `Cycle_Time`.\n\n**plain**: only `tags`.\n\n## Modbus TCP source (no node edits)\n```\nmodbus: [{ip:'192.168.1.10', port:502, unit:1, reply_timeout_ms:1500,\n  blocks:{speed:{s:337,n:1}, sets:{s:1,n:111}, acts:{s:201,n:9}},    // s = register number as on the M300 (1-based)\n  seq:['speed','sets','speed','acts'],                              // request order, speed is read more often\n  map:[{machine:'L1', name:'Speed_Act', reg:337}, {machine:'L1', name:'WASHBOX_1_TEMP', reg:201, scale:0.1}]  // type: u16 s16 u32 s32 f32, swap, bit\n}]\n```\nOne request in flight, host/port taken per request (CBR pattern). Several PLCs: add more objects.\n\n## HTTP (tab 4)\n`/<name>/view` page (machines, live values, graph, rows, CSV) | `/<name>/data?m=F1&day=YYYYMMDD&tail=1080` | `/<name>/log?m=F1&day=YYYYMMDD` download | `/<name>/state` JSON.\n\n## Troubleshooting\nCALC status line shows each machine (\"F1 1203kW HEAT | L1 40 RUN\"). Press SHOW STATE (or open `/<name>/state`): every reading with its age. Tab \"TEST simulator\" makes fake readings from CONFIG (disable SOURCES while it runs).\n\n## Tested / not tested\nTested on a PC in Node-RED 2.2.3 (Node 22) with a Modbus TCP stub: heat counting, offline keys, gate off/auto-on and counts kept, VPN copy, log + purge (today kept), HTTP pages, Modbus decode (scale, f32, bit). Code parsed as ES2019, no `?.` / `??`.\nNOT tested on the M300: `edge get` nodes, mqtt out with AWS certificates, free-space check on the real flash.\nNot ported yet: molding machine NG/OEE sequence logic, stenter raw S7 block reads (keep those flows running as they are), CCM (flow not received).\n"
+ },
+ {
+  "id": "nrs_cfg_i",
+  "type": "inject",
+  "z": "nrs_t_cfg",
+  "name": "load config on deploy",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "0.5",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 80,
+  "wires": [
+   [
+    "nrs_cfg"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_cfg",
+  "type": "function",
+  "z": "nrs_t_cfg",
+  "name": "CONFIG (edit me)",
+  "func": "// CONFIG - the ONLY node you edit (plus the source nodes on the SOURCES tab). After Deploy click \"load config on deploy\".\n// Source readings must arrive with msg.topic = '<MachineId>.<point name>' (set by the Change node after each edge get).\nvar site = {\n  name: 'CBR',                                              // shown on the viewer page\n  deployment_id: 'DP_SITE_002', gateway_id: 'GW_SITE_002_000003',\n  http: 'cbr',                                              // pages: /cbr/view, /cbr/state ...\n  // topic: default HyperGrid/<deployment_id>/<gateway_id>/data = same topic as the current flow\n  send_every_s: 30, log_every_s: 10,\n  poll_s: 1, stale_s: 10,\n  merge: true,\n  timestamp: true,                                          // current flow uses the 'ccm' format (ISO timestamp)\n  mqtt_on: false,                                           // set true after the debug check (current flow starts sending after every deploy)\n  auto_on_h: 4,\n  log: {dir: '/usr/data/program/cbr_log', max_mb: 300, min_free_mb: 500, batch: 3},   // current flow logs to /tmp (lost on reboot)\n  // VPN copy: same topic the current \"Oracle Publish\" node uses (its node topic overrides the function's topic_base)\n  vpn: {topic_base: 'oci/siteb/siteb-vpn/0-2', client_id: 'siteb-cbr-nr'},\n  modbus: [{ip: '192.168.1.10', port: 502, unit: 1, reply_timeout_ms: 1500,\n    blocks: {speed: {s: 337, n: 1}, sets: {s: 1, n: 111}, acts: {s: 201, n: 9}, state: {s: 516, n: 2}},\n    seq: ['speed', 'sets', 'speed', 'acts', 'speed', 'state'],\n    map: [{machine: 'L1', name: 'Speed_Act', reg: 337},\n       {machine: 'L1', name: 'Speed_Sethmi', reg: 2},\n       {machine: 'L1', name: 'Water_1', reg: 65},\n       {machine: 'L1', name: 'Water_2', reg: 66},\n       {machine: 'L1', name: 'WASHBOX_1_TEMP_SET', reg: 101, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_2_TEMP_SET', reg: 102, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_3_TEMP_SET', reg: 103, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_4_TEMP_SET', reg: 104, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_5_TEMP_SET', reg: 105, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_6_TEMP_SET', reg: 106, scale: 0.1},\n       {machine: 'L1', name: 'Steamer_Set', reg: 111, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_1_TEMP', reg: 201, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_2_TEMP', reg: 202, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_3_TEMP', reg: 203, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_4_TEMP', reg: 204, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_5_TEMP', reg: 205, scale: 0.1},\n       {machine: 'L1', name: 'WASHBOX_6_TEMP', reg: 206, scale: 0.1},\n       {machine: 'L1', name: 'Steamer_Act', reg: 209, scale: 0.1},\n       {machine: 'L1', name: 'Machine_State', reg: 516}]}]\n};\n\n// Same keys as the current flow. run_speed 6 = \"speed above 5\" for whole-number speeds, as in the current flow.\nvar machines = {\n  L1: {type: 'line', prefix: '', in: {speed: 'Speed_Act'}, p: {run_speed: 6, run_hold_s: 30},\n    keys: {Speed: 'Speed_Act', Run_s: 'Running_time_delta', Offline_s: 'Plc_offline_time_delta'},\n    send: ['Steamer_Act', 'Steamer_Set', 'Speed_Sethmi', 'Speed', 'Machine_State', 'Water_1', 'Water_2', 'WASHBOX_1_TEMP_SET', 'WASHBOX_1_TEMP', 'WASHBOX_2_TEMP_SET', 'WASHBOX_2_TEMP', 'WASHBOX_3_TEMP_SET', 'WASHBOX_3_TEMP', 'WASHBOX_4_TEMP_SET', 'WASHBOX_4_TEMP', 'WASHBOX_5_TEMP_SET', 'WASHBOX_5_TEMP', 'WASHBOX_6_TEMP_SET', 'WASHBOX_6_TEMP', 'Length_Calculated', 'Plc_online', 'Offline_s', 'Run_s'],\n    tags: {\n      Length_Calculated: {src: 'Speed_Act', kind: 'integrate'},\n      Speed_Sethmi: {src: 'Speed_Sethmi', dec: 0},\n      Water_1: {src: 'Water_1', dec: 0},\n      Water_2: {src: 'Water_2', dec: 0},\n      WASHBOX_1_TEMP_SET: {src: 'WASHBOX_1_TEMP_SET', dec: 1},\n      WASHBOX_2_TEMP_SET: {src: 'WASHBOX_2_TEMP_SET', dec: 1},\n      WASHBOX_3_TEMP_SET: {src: 'WASHBOX_3_TEMP_SET', dec: 1},\n      WASHBOX_4_TEMP_SET: {src: 'WASHBOX_4_TEMP_SET', dec: 1},\n      WASHBOX_5_TEMP_SET: {src: 'WASHBOX_5_TEMP_SET', dec: 1},\n      WASHBOX_6_TEMP_SET: {src: 'WASHBOX_6_TEMP_SET', dec: 1},\n      Steamer_Set: {src: 'Steamer_Set', dec: 1},\n      WASHBOX_1_TEMP: {src: 'WASHBOX_1_TEMP', dec: 1},\n      WASHBOX_2_TEMP: {src: 'WASHBOX_2_TEMP', dec: 1},\n      WASHBOX_3_TEMP: {src: 'WASHBOX_3_TEMP', dec: 1},\n      WASHBOX_4_TEMP: {src: 'WASHBOX_4_TEMP', dec: 1},\n      WASHBOX_5_TEMP: {src: 'WASHBOX_5_TEMP', dec: 1},\n      WASHBOX_6_TEMP: {src: 'WASHBOX_6_TEMP', dec: 1},\n      Steamer_Act: {src: 'Steamer_Act', dec: 1},\n      Machine_State: {src: 'Machine_State', dec: 0}\n    }}\n};\n\n// ---------------- below this line: nothing to edit ----------------\nvar bad = [];\nif (!site.http) { var dp = String(site.deployment_id).split('_'); site.http = (dp.length > 1 ? dp[1] : 'nr').toLowerCase(); }\nif (!/^[a-z0-9_-]+$/.test(site.http)) bad.push('site.http: lower-case letters, digits, - _ only');\nif (!site.topic) site.topic = 'HyperGrid/' + site.deployment_id + '/' + site.gateway_id + '/data';\nsite.log = site.log || {};\nif (!site.log.dir) bad.push('site.log.dir missing');\nsite.log.batch = site.log.batch || 3;\nObject.keys(machines).forEach(function (id) {\n  var m = machines[id];\n  if (!/^[A-Za-z0-9_]+$/.test(id)) bad.push('machine id \"' + id + '\": letters, digits, _ only');\n  if (['furnace', 'line', 'cycle', 'plain'].indexOf(m.type) < 0) bad.push(id + ': unknown type \"' + m.type + '\"');\n  if (m.prefix === undefined) m.prefix = '';\n  m.in = m.in || {}; m.p = m.p || {}; m.tags = m.tags || {};\n});\nglobal.set('cfg', {site: site, machines: machines});\nglobal.set('rt', global.get('rt') || {tags: {}, tk: 0, S: {}, last: {}, mqtt: undefined, sent: null, lb: {}, lf: {}});\nif (bad.length) { node.error('CONFIG problems: ' + bad.join(' | ')); node.status({fill: 'red', shape: 'ring', text: bad[0]}); }\nelse node.status({fill: 'green', shape: 'dot', text: 'config loaded: ' + Object.keys(machines).length + ' machines'});\nreturn null;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 80,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "nrs_t_src",
+  "type": "tab",
+  "label": "2 SOURCES (edit points)",
+  "disabled": false,
+  "info": "Every reading must leave here with msg.topic = \"<MachineId>.<point name>\" and a number in msg.payload. edge get: one edge get + one change per point. Modbus TCP: fill site.modbus in CONFIG, nothing to edit here. The one pair here is an example (point \"Temp\" of machine M1): copy it per point, set the point name in edge get and the topic in Change."
+ },
+ {
+  "id": "nrs_poll",
+  "type": "inject",
+  "z": "nrs_t_src",
+  "name": "read points every 1 s",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "1",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "3",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 60,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "nrs_src_out",
+  "type": "link out",
+  "z": "nrs_t_src",
+  "name": "to CALC (ingest)",
+  "mode": "link",
+  "links": [
+   "nrs_ingest"
+  ],
+  "x": 900,
+  "y": 100,
+  "wires": []
+ },
+ {
+  "id": "nrs_mb_kick",
+  "type": "inject",
+  "z": "nrs_t_src",
+  "name": "modbus kick 1 s (watchdog)",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "1",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "3",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 800,
+  "wires": [
+   [
+    "nrs_mb_sch"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_mb_sch",
+  "type": "function",
+  "z": "nrs_t_src",
+  "name": "MODBUS scheduler",
+  "func": "// MODBUS scheduler - one request in flight (proven on the CBR). Sources come from CONFIG site.modbus. Nothing to edit here.\nvar G = global.get('cfg'), rt = global.get('rt');\nif (!G || !rt) return null;\nvar srcs = G.site.modbus || [];\nif (!srcs.length) return null;\nvar X = flow.get('mb') || {i: 0, tid: 0, inf: null, last: 0}, now = Date.now();\nvar plan = [];\nsrcs.forEach(function (s, si) { (s.seq || Object.keys(s.blocks)).forEach(function (b) { plan.push({si: si, b: b}); }); });\nif (X.inf) {\n  if (now - X.inf.t < (srcs[X.inf.si].reply_timeout_ms || 1500)) return null;\n  X.inf = null; X.rx = null; X.timeouts = (X.timeouts || 0) + 1;                    // no reply: forget it, ask the next block\n} else if (msg.loop !== true && now - X.last < 2000) return null;                  // loop is alive; the 1 s kick is only a watchdog\nvar p = plan[X.i % plan.length]; X.i++;\nvar s = srcs[p.si], bl = s.blocks[p.b];\nX.tid = (X.tid + 1) & 0xFFFF;\nX.inf = {si: p.si, b: p.b, tid: X.tid, t: now};\nvar b = Buffer.alloc(12);\nb.writeUInt16BE(X.tid, 0); b.writeUInt16BE(0, 2); b.writeUInt16BE(6, 4);\nb.writeUInt8(s.unit === undefined ? 1 : s.unit, 6); b.writeUInt8(3, 7);\nb.writeUInt16BE(bl.s - 1, 8); b.writeUInt16BE(bl.n, 10);                           // register numbers as in the M300 (1-based)\nflow.set('mb', X);\nmsg.payload = b; msg.host = s.ip; msg.port = s.port || 502;\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 400,
+  "y": 800,
+  "wires": [
+   [
+    "nrs_mb_tcp"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_mb_tcp",
+  "type": "tcp request",
+  "z": "nrs_t_src",
+  "name": "PLC (host/port from CONFIG)",
+  "server": "",
+  "port": "",
+  "out": "sit",
+  "ret": "buffer",
+  "splitc": "0",
+  "newline": "",
+  "tls": "",
+  "x": 660,
+  "y": 800,
+  "wires": [
+   [
+    "nrs_mb_dec"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_mb_dec",
+  "type": "function",
+  "z": "nrs_t_src",
+  "name": "MODBUS decode",
+  "func": "// MODBUS decode - cuts the replies out of the TCP stream, matches them to the request, turns registers into readings (topic = Machine.name).\nvar G = global.get('cfg'), X = flow.get('mb');\nif (!G || !X || !Buffer.isBuffer(msg.payload)) return null;\nvar rx = X.rx && X.rx.length ? Buffer.concat([X.rx, msg.payload]) : msg.payload, trig = false, readings = [];\nwhile (rx.length >= 7) {\n  var len = 6 + rx.readUInt16BE(4);\n  if (len > 300 || len < 9) { rx = Buffer.alloc(0); break; }\n  if (rx.length < len) break;\n  var f = rx.slice(0, len); rx = rx.slice(len);\n  var inf = X.inf;\n  if (!inf || f.readUInt16BE(0) !== inf.tid) continue;                             // not the reply we wait for\n  X.inf = null; X.last = Date.now(); trig = true;\n  if (f[7] & 0x80) { node.warn(inf.b + ': Modbus exception ' + f[8]); continue; }\n  var s = G.site.modbus[inf.si], bl = s.blocks[inf.b], n = f[8] / 2;\n  if (n !== bl.n) continue;\n  (s.map || []).forEach(function (m) {\n    var t = m.type || 'u16', w = (t === 'u32' || t === 's32' || t === 'f32') ? 2 : 1, i = m.reg - bl.s;\n    if (i < 0 || i + w > n) return;                                                 // register is in another block\n    var o = 9 + 2 * i, v;\n    if (w === 1) { v = (t === 's16') ? f.readInt16BE(o) : f.readUInt16BE(o); if (m.bit !== undefined) v = (v >> m.bit) & 1; }\n    else {\n      var q = Buffer.from(f.slice(o, o + 4));\n      if (m.swap) q = Buffer.from([q[2], q[3], q[0], q[1]]);                        // low word first\n      v = t === 'f32' ? q.readFloatBE(0) : (t === 's32' ? q.readInt32BE(0) : q.readUInt32BE(0));\n    }\n    readings.push({topic: m.machine + '.' + m.name, payload: Math.round(v * (m.scale === undefined ? 1 : m.scale) * 1000) / 1000});\n  });\n}\nX.rx = rx; flow.set('mb', X);\nreturn [readings.length ? readings : null, trig ? {payload: 1, loop: true} : null];\n",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 400,
+  "y": 870,
+  "wires": [
+   [
+    "nrs_src_out"
+   ],
+   [
+    "nrs_mb_dly"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_mb_dly",
+  "type": "delay",
+  "z": "nrs_t_src",
+  "name": "500 ms between requests",
+  "pauseType": "delay",
+  "timeout": "500",
+  "timeoutUnits": "milliseconds",
+  "rate": "1",
+  "nbRateUnits": "1",
+  "rateUnits": "second",
+  "randomFirst": "1",
+  "randomLast": "5",
+  "randomUnits": "seconds",
+  "drop": false,
+  "allowrate": false,
+  "outputs": 1,
+  "x": 660,
+  "y": 870,
+  "wires": [
+   [
+    "nrs_mb_sch"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_t_core",
+  "type": "tab",
+  "label": "3 CORE (do not edit)",
+  "disabled": false,
+  "info": "CALC -> GATE -> MQTT, LOG, PURGE. Same on every gateway."
+ },
+ {
+  "id": "nrs_ingest",
+  "type": "link in",
+  "z": "nrs_t_core",
+  "name": "readings from SOURCES",
+  "links": [
+   "nrs_src_out",
+   "nrs_sim_out"
+  ],
+  "x": 150,
+  "y": 100,
+  "wires": [
+   [
+    "nrs_calc"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_tick",
+  "type": "inject",
+  "z": "nrs_t_core",
+  "name": "tick every 1 s",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "1",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "5",
+  "topic": "__tick__",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 160,
+  "wires": [
+   [
+    "nrs_calc"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_calc",
+  "type": "function",
+  "z": "nrs_t_core",
+  "name": "CALC",
+  "func": "// CALC - readings are stored; every 1 s tick runs each machine's module. Modules: furnace, line, cycle (+ tag kinds for any machine).\nvar G = global.get('cfg'), rt = global.get('rt');\nif (!G || !G.site || !rt) { node.status({fill: 'red', shape: 'ring', text: 'click \"load config on deploy\"'}); return null; }\nvar site = G.site, MS = G.machines;\n\nif (msg.topic !== '__tick__') {                            // a reading: keep it if it is a number\n  var x = msg.payload === true ? 1 : (msg.payload === false ? 0 : Number(msg.payload));\n  if (msg.payload !== '' && msg.payload !== null && msg.payload !== undefined && isFinite(x)) rt.tags[msg.topic] = {v: x, tk: rt.tk};\n  return null;\n}\nrt.tk++; var tk = rt.tk, poll = site.poll_s || 1, stale = (site.stale_s || 10) / poll;\nfunction r2(v) { return Math.round(v * 100) / 100; }\nfunction lst(v) { return v === undefined ? [] : (Array.isArray(v) ? v : [v]); }\n\n// ---------- type modules: step(c) returns {v: current values, row: log columns, run: bool|undefined, info: text}.  c.win = window deltas, c.pend = counts kept until sent ----------\nvar TYPE = {};\n\nTYPE.furnace = function (c) {                              // kWh meters + heat (batch) detection\n  var p = c.p, M = c.M, kws = lst(c.m.in.kw), kwhs = lst(c.m.in.kwh);\n  var on_kw = p.on_kw === undefined ? 100 : p.on_kw, start_kw = p.start_kw === undefined ? 1000 : p.start_kw;\n  var start_s = p.start_s || 30, end_kw = p.end_kw === undefined ? 100 : p.end_kw, hold_s = p.end_hold_s || 60;\n  var min_min = p.min_min === undefined ? 30 : p.min_min, min_kwh = p.min_kwh === undefined ? 500 : p.min_kwh, jump = p.kwh_max_jump || 100;\n  if (!M.k) { M.k = {}; M.run = false; M.sc = 0; M.low = 0; M.e = 0; M.done = 0; M.last = null; }\n  if (c.win.dkWh === undefined) c.win.dkWh = 0;\n  if (c.pend.Bn === undefined) c.pend.Bn = 0;\n  var add = 0, kwh = 0, kwhOk = kwhs.length > 0, i, v, d;\n  for (i = 0; i < kwhs.length; i++) {\n    v = c.get(kwhs[i]);\n    if (v === null || v <= 0) { kwhOk = false; continue; }\n    d = (M.k[kwhs[i]] === undefined) ? 0 : v - M.k[kwhs[i]];\n    if (d >= 0 && d <= jump) add += d;                     // a jump or a zero is ignored, the counter just re-syncs\n    M.k[kwhs[i]] = v; kwh += v;\n  }\n  c.win.dkWh += add;\n  var kw = kws.length ? c.sum(kws) : null, on = (kw !== null && kw >= on_kw);\n  var N = start_s / poll, H = hold_s / poll;\n  if (kw !== null) {\n    if (!M.run) {\n      if (kw >= start_kw) { M.e += add; M.sc++; if (M.sc >= N) { M.run = true; M.t0 = c.tk - M.sc + 1; M.sc = 0; M.low = 0; M.pk = kw; } }\n      else { M.sc = 0; M.e = 0; }\n    } else {\n      M.e += add; if (kw > M.pk) M.pk = kw;\n      if (kw < end_kw) {\n        if (M.low === 0) { M.t1 = c.tk; M.eDrop = M.e; }\n        M.low++;\n        if (M.low > H) {                                   // low long enough: heat is over\n          var dur = (M.t1 - M.t0) * poll / 60;\n          if (dur >= min_min && M.eDrop >= min_kwh) { M.done++; c.pend.Bn++; M.last = {kwh: M.eDrop, dur: dur}; }\n          M.run = false; M.e = 0; M.low = 0;\n        }\n      } else M.low = 0;\n    }\n  }\n  var vv = {kW: kw, kWh: kwhOk ? kwh : null, On: on ? 1 : 0, Run: kw === null ? null : (M.run ? 1 : 0)};\n  if (!kwhOk) vv.dkWh = null;                              // meters offline: no energy figures\n  if (M.last) { vv.LkWh = M.last.kwh; vv.LMin = M.last.dur; }\n  var row = {kW: kw === null ? '' : Math.round(kw * 10) / 10};\n  for (i = 0; i < kws.length; i++) { v = c.get(kws[i]); row[kws[i]] = v === null ? '' : v; }\n  for (i = 0; i < kwhs.length; i++) { v = c.get(kwhs[i]); row[kwhs[i]] = v === null ? '' : v; }\n  row.On = on ? 1 : 0; row.Run = M.run ? 1 : 0; row.Batch_kWh = Math.round(M.run ? M.e : 0); row.Done = M.done;\n  return {v: vv, row: row, run: M.run, info: kw === null ? 'OFFLINE' : (Math.round(kw) + 'kW' + (M.run ? ' HEAT' : '')) };\n};\n\nTYPE.line = function (c) {                                 // speed -> Run, Plc_online, running / offline seconds\n  var p = c.p, M = c.M, sp = c.get(lst(c.m.in.speed)[0]), rs = p.run_speed === undefined ? 5 : p.run_speed;\n  if (!M.hold) M.hold = 0;\n  if (c.win.Run_s === undefined) { c.win.Run_s = 0; c.win.Offline_s = 0; }\n  var runNow = (sp !== null && sp >= rs);\n  if (runNow) M.hold = (p.run_hold_s === undefined ? 30 : p.run_hold_s) / poll; else if (M.hold > 0) M.hold--;\n  if (runNow) c.win.Run_s += poll;\n  if (sp === null) c.win.Offline_s += poll;\n  return {v: {Speed: sp, Run: sp === null ? null : (runNow ? 1 : 0), Plc_online: sp === null ? 0 : 1},\n    row: {Speed: sp === null ? '' : sp, Run: runNow ? 1 : 0, Plc_online: sp === null ? 0 : 1},\n    run: runNow || M.hold > 0, info: sp === null ? 'OFFLINE' : (sp + (runNow ? ' RUN' : ' stop'))};\n};\n\nTYPE.cycle = function (c) {                                // PLC cycle counter -> Cycle_Delta per window, Cycle_Count total, Cycle_Time\n  var M = c.M, cnt = c.get(lst(c.m.in.count)[0]), ct = lst(c.m.in.cycle_time).length ? c.get(lst(c.m.in.cycle_time)[0]) : null;\n  if (c.win.Cycle_Delta === undefined) c.win.Cycle_Delta = 0;\n  if (cnt !== null) {\n    if (M.prev !== undefined && cnt > M.prev) c.win.Cycle_Delta += cnt - M.prev;   // a drop (PLC reset) just re-syncs\n    M.prev = cnt;\n  }\n  var vv = {Cycle_Count: cnt}; if (ct !== null) vv.Cycle_Time = ct;\n  return {v: vv, row: ct === null && !lst(c.m.in.cycle_time).length ? {Cycle_Count: cnt === null ? '' : cnt} : {Cycle_Count: cnt === null ? '' : cnt, Cycle_Time: ct === null ? '' : ct}, info: cnt === null ? 'OFFLINE' : ('cnt ' + cnt)};\n};\n\nTYPE.plain = function () { return {v: {}, row: {}, info: ''}; };\n\n// ---------- tag kinds (any machine):  tags:{ Name:{src:'point', kind:'inst|bool|cum|delta', scale, offset, dec, max_step, rollover, when_run, skip_zero} } ----------\nfunction doTags(c, r) {\n  var T = c.m.tags, M = c.M;\n  if (!M.tk) M.tk = {};\n  Object.keys(T).forEach(function (n) {\n    var t = T[n], v = c.get(t.src), k = t.kind || 'inst', sc = t.scale === undefined ? 1 : t.scale, off = t.offset || 0, dec = t.dec === undefined ? 2 : t.dec;\n    var f = Math.pow(10, dec);\n    if (k === 'delta') {\n      if (c.win[n] === undefined) c.win[n] = 0;\n      if (v !== null) {\n        if (M.tk[n] !== undefined) {\n          var d = v - M.tk[n];\n          if (d < 0) d = (t.rollover && M.tk[n] > t.rollover * 0.5) ? (t.rollover - M.tk[n]) + v : 0;\n          if (t.max_step && d > t.max_step) d = 0;\n          if (!t.when_run || r.run !== false) c.win[n] += d * sc;\n        }\n        M.tk[n] = v;\n      }\n      r.row[n + '_in'] = v === null ? '' : v;\n    } else if (k === 'integrate') {                        // speed (per minute) x time -> amount per window, e.g. m/min -> metres\n      if (c.win[n] === undefined) c.win[n] = 0;\n      if (v !== null && M.tk[n] !== undefined && M.tk[n] !== null && (!t.when_run || r.run !== false)) c.win[n] += (M.tk[n] + v) / 2 * c.poll / 60 * sc;\n      M.tk[n] = v; r.row[n + '_in'] = v === null ? '' : v;\n    } else {\n      var o = null;\n      if (v !== null) o = (k === 'bool') ? (v !== 0 ? 1 : 0) : Math.round((v * sc + off) * f) / f;\n      r.v[n] = o; r.row[n] = o === null ? '' : o;\n    }\n  });\n}\n\n// ---------- run every machine ----------\nvar out = null, rows = [], info = [], sendNow = (tk % Math.round((site.send_every_s || 30) / poll) === 0), logNow = (tk % Math.round((site.log_every_s || 10) / poll) === 0);\nvar data = {}, pendMap = {}, msgs = [], t0 = new Date();\nvar ts = new Date(t0.getTime() - t0.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');\n\nObject.keys(MS).forEach(function (id) {\n  var m = MS[id];\n  if (m.off) return;\n  var S = rt.S[id]; if (!S) S = rt.S[id] = {win: {}, pend: {}, M: {}, v: {}};\n  var c = {m: m, p: m.p, S: S, M: S.M, win: S.win, pend: S.pend, tk: tk, poll: poll};\n  c.get = function (n) { var t = rt.tags[id + '.' + n]; return (n !== undefined && t && tk - t.tk <= stale) ? t.v : null; };\n  c.sum = function (a) { var s = 0; for (var i = 0; i < a.length; i++) { var v = c.get(a[i]); if (v === null) return null; s += v; } return s; };\n  var r = (TYPE[m.type] || TYPE.plain)(c);\n  doTags(c, r);\n  S.v = r.v; S.row = r.row; S.info = r.info;\n  info.push(id + ' ' + (r.info || ''));\n  if (logNow && m.log !== false) rows.push({machine: id, day: ts.slice(0, 10).replace(/-/g, ''), cols: ['time'].concat(Object.keys(r.row)), row: [ts].concat(Object.keys(r.row).map(function (k) { return r.row[k]; }))});\n\n  if (sendNow && m.mqtt !== false) {                       // build this machine's keys\n    var o = {}, k;\n    for (k in S.win) o[k] = S.win[k];\n    for (k in S.pend) o[k] = S.pend[k];\n    for (k in S.v) o[k] = S.v[k];                          // current values (null = leave the key out)\n    var send = m.send, md = {}, pm = {};\n    Object.keys(o).forEach(function (L) {\n      if (send && send.indexOf(L) < 0) return;\n      var val = o[L], tg = m.tags[L];\n      if (val === null || val === undefined || !isFinite(val)) return;\n      if (tg && tg.skip_zero && val === 0) return;\n      md[(m.keys && m.keys[L]) || (m.prefix + L)] = r2(val);\n      if (S.pend[L] !== undefined) pm[L] = S.pend[L];\n    });\n    for (k in S.win) S.win[k] = 0;                         // window figures restart (the log keeps the full record)\n    if (Object.keys(md).length) {\n      if (site.merge) { for (k in md) data[k] = md[k]; pendMap[id] = pm; }\n      else msgs.push({topic: site.topic, _pend: (function () { var q = {}; q[id] = pm; return q; })(), payload: {deployment_id: site.deployment_id, gateway_id: site.gateway_id, data: md}});\n    }\n  }\n});\n\nif (sendNow) {\n  if (site.merge && Object.keys(data).length) msgs.push({topic: site.topic, _pend: pendMap, payload: {deployment_id: site.deployment_id, gateway_id: site.gateway_id, data: data}});\n  if (site.timestamp) msgs.forEach(function (q) { q.payload.timestamp = new Date().toISOString(); });\n  if (msgs.length) out = msgs;\n}\nnode.status({fill: 'green', shape: 'dot', text: info.join(' | ').slice(0, 90)});\nreturn [out, rows.length ? {payload: rows} : null];\n",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 130,
+  "wires": [
+   [
+    "nrs_gate",
+    "nrs_d_pre"
+   ],
+   [
+    "nrs_log"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_d_pre",
+  "type": "debug",
+  "z": "nrs_t_core",
+  "name": "message (before gate)",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "payload",
+  "targetType": "msg",
+  "x": 720,
+  "y": 70,
+  "wires": []
+ },
+ {
+  "id": "nrs_gate",
+  "type": "function",
+  "z": "nrs_t_core",
+  "name": "GATE",
+  "func": "// GATE - blocks or passes the cloud send. After a restart it follows CONFIG mqtt_on; the buttons override it.\n// DISABLE turns MQTT back on by itself after site.auto_on_h hours (0 = stays off until ENABLE). Local log keeps writing either way.\nvar G = global.get('cfg'), rt = global.get('rt');\nif (!G || !rt) return null;\nvar now = Date.now(), site = G.site;\nif (msg.topic === '__ctl__') {\n  rt.mqtt = (msg.payload === 'on');\n  rt.until = (!rt.mqtt && site.auto_on_h > 0) ? now + site.auto_on_h * 3600000 : 0;\n}\nif (rt.mqtt === undefined) rt.mqtt = (site.mqtt_on === true);\nif (!rt.mqtt && rt.until && now >= rt.until) { rt.mqtt = true; rt.until = 0; node.warn('MQTT switched back ON automatically'); }\nvar on = rt.mqtt;\nif (!on && now - (rt.warned || 0) > 3600000) { rt.warned = now; node.warn('MQTT is OFF' + (rt.until ? ' (auto ON at ' + new Date(rt.until).toISOString() + ')' : ' (no auto re-enable)')); }\nnode.status({fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF' + (rt.until ? ' until ' + new Date(rt.until).toTimeString().slice(0, 5) : '')});\nif (msg.topic === '__ctl__' || !on) return null;\nvar pm = msg._pend || {};                                  // counts that were sent: clear them (kept while MQTT is off)\nObject.keys(pm).forEach(function (id) { var S = rt.S[id]; if (!S) return; Object.keys(pm[id]).forEach(function (k) { S.pend[k] = Math.max(0, (S.pend[k] || 0) - pm[id][k]); }); });\ndelete msg._pend;\nrt.sent = {t: now, keys: Object.keys(msg.payload.data).length};\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 720,
+  "y": 130,
+  "wires": [
+   [
+    "nrs_mq_out",
+    "nrs_vpn"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_mq_out",
+  "type": "mqtt out",
+  "z": "nrs_t_core",
+  "name": "AWS Publish",
+  "topic": "",
+  "qos": "1",
+  "retain": "false",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "",
+  "x": 1000,
+  "y": 110,
+  "wires": []
+ },
+ {
+  "id": "nrs_vpn",
+  "type": "function",
+  "z": "nrs_t_core",
+  "name": "VPN mirror (optional)",
+  "func": "// VPN MIRROR - optional second copy of the message to the VPN broker (CONFIG site.vpn). Same JSON, identity fields added.\nvar G = global.get('cfg');\nif (!G || !G.site.vpn) return null;\nvar v = G.site.vpn, o = JSON.parse(JSON.stringify(msg.payload));\nif (v.gateway_id) o.gateway_id = v.gateway_id;\nif (v.client_id) o.client_id = v.client_id;\nreturn {topic: v.topic_base + '/data', payload: JSON.stringify(o), qos: 1, retain: false};\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 1000,
+  "y": 170,
+  "wires": [
+   [
+    "nrs_mq_vpn"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_mq_vpn",
+  "type": "mqtt out",
+  "z": "nrs_t_core",
+  "name": "VPN Publish",
+  "topic": "",
+  "qos": "1",
+  "retain": "false",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "",
+  "x": 1230,
+  "y": 170,
+  "wires": []
+ },
+ {
+  "id": "nrs_on",
+  "type": "inject",
+  "z": "nrs_t_core",
+  "name": "MQTT ENABLE",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": false,
+  "onceDelay": "0.5",
+  "topic": "__ctl__",
+  "payload": "on",
+  "payloadType": "str",
+  "x": 150,
+  "y": 240,
+  "wires": [
+   [
+    "nrs_gate"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_off",
+  "type": "inject",
+  "z": "nrs_t_core",
+  "name": "MQTT DISABLE",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": false,
+  "onceDelay": "0.5",
+  "topic": "__ctl__",
+  "payload": "off",
+  "payloadType": "str",
+  "x": 150,
+  "y": 290,
+  "wires": [
+   [
+    "nrs_gate"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_log",
+  "type": "function",
+  "z": "nrs_t_core",
+  "name": "LOG",
+  "func": "// LOG - one file per machine per day:  <dir>/raw-YYYYMMDD-<Machine>.csv , header + rows. Rows are collected (batch) and written together. File node Filename stays EMPTY.\nvar G = global.get('cfg'), rt = global.get('rt');\nif (!G || !rt) return null;\nvar B = G.site.log.batch || 3, out = [];\nfor (var i = 0; i < msg.payload.length; i++) {\n  var q = msg.payload[i], b = rt.lb[q.machine] || [];\n  b.push(q.row.join(','));\n  if (b.length < B) { rt.lb[q.machine] = b; continue; }\n  rt.lb[q.machine] = [];\n  var f = G.site.log.dir + '/raw-' + q.day + '-' + q.machine + '.csv', sig = f + '|' + q.cols.join(',');\n  out.push({filename: f, payload: (rt.lf[q.machine] !== sig ? q.cols.join(',') + '\\n' : '') + b.join('\\n') + '\\n'});\n  rt.lf[q.machine] = sig;\n}\nreturn out.length ? [out] : null;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 360,
+  "wires": [
+   [
+    "nrs_log_w"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_log_w",
+  "type": "file",
+  "z": "nrs_t_core",
+  "name": "raw log (append)",
+  "filename": "",
+  "appendNewline": false,
+  "createDir": true,
+  "overwriteFile": "false",
+  "encoding": "none",
+  "x": 680,
+  "y": 360,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "nrs_pg_i",
+  "type": "inject",
+  "z": "nrs_t_core",
+  "name": "purge hourly (click = run now)",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "3600",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "60",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 440,
+  "wires": [
+   [
+    "nrs_pg_f"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_pg_f",
+  "type": "function",
+  "z": "nrs_t_core",
+  "name": "PURGE",
+  "func": "// PURGE (hourly) - FIFO by space over ALL machine files: delete the oldest day while the log is over max_mb OR free flash is under min_free_mb.\n// Files of TODAY are never deleted. Prints LOW SPACE if still low afterwards.\nvar G = global.get('cfg');\nif (!G) { node.status({fill: 'red', shape: 'ring', text: 'click \"load config on deploy\"'}); return null; }\nvar L = G.site.log, mx = Math.round((L.max_mb || 600) * 1024), mf = Math.round((L.min_free_mb || 0) * 1024);\nvar d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }, today = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());\nmsg.payload = 'cd \"' + L.dir + '\" 2>/dev/null || exit 0; ' +\n  'over() { [ $(du -sk . | cut -f1) -gt ' + mx + ' ] || [ $(df -k . | tail -1 | tr -s \" \" | cut -d\" \" -f4) -lt ' + mf + ' ]; }; ' +\n  'while over; do f=$(ls raw-*.csv 2>/dev/null | head -1); [ -z \"$f\" ] && break; case \"$f\" in raw-' + today + '*) break;; esac; rm -f \"$f\"; done; ' +\n  'if over; then echo \"LOW SPACE: nothing older than today left to delete\"; fi; true';\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 440,
+  "wires": [
+   [
+    "nrs_pg_x"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_pg_x",
+  "type": "exec",
+  "z": "nrs_t_core",
+  "command": "",
+  "addpay": "payload",
+  "append": "",
+  "useSpawn": "false",
+  "timer": "20",
+  "winHide": false,
+  "oldrc": false,
+  "name": "run purge",
+  "x": 640,
+  "y": 440,
+  "wires": [
+   [
+    "nrs_pg_d"
+   ],
+   [
+    "nrs_pg_d"
+   ],
+   []
+  ]
+ },
+ {
+  "id": "nrs_pg_d",
+  "type": "debug",
+  "z": "nrs_t_core",
+  "name": "purge warnings / errors",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "payload",
+  "targetType": "msg",
+  "x": 880,
+  "y": 440,
+  "wires": []
+ },
+ {
+  "id": "nrs_st_i",
+  "type": "inject",
+  "z": "nrs_t_core",
+  "name": "SHOW STATE",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": false,
+  "onceDelay": "0.5",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 520,
+  "wires": [
+   [
+    "nrs_st"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_st",
+  "type": "function",
+  "z": "nrs_t_core",
+  "name": "STATE",
+  "func": "// STATE - everything the flow knows. Press SHOW STATE and read the debug sidebar (or open /nrstate in a browser).\nvar G = global.get('cfg'), rt = global.get('rt');\nif (!G || !rt) { msg.payload = 'no config loaded'; return msg; }\nvar ms = {};\nObject.keys(G.machines).forEach(function (id) {\n  var S = rt.S[id] || {};\n  ms[id] = {type: G.machines[id].type, info: S.info, values: S.v, row: S.row, waiting_to_send: S.pend, window: S.win};\n});\nvar ages = {};\nObject.keys(rt.tags).forEach(function (k) { ages[k] = {v: rt.tags[k].v, age_s: (rt.tk - rt.tags[k].tk) * (G.site.poll_s || 1)}; });\nvar d = new Date();\nmsg.payload = {site: G.site.name, gateway_time: d.toString(), tick: rt.tk, mqtt_on: rt.mqtt === undefined ? G.site.mqtt_on : rt.mqtt,\n  auto_on_at: rt.until ? new Date(rt.until).toISOString() : null, last_send: rt.sent ? {age_s: Math.round((Date.now() - rt.sent.t) / 1000), keys: rt.sent.keys} : null,\n  machines: ms, readings: ages};\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 520,
+  "wires": [
+   [
+    "nrs_st_d"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_st_d",
+  "type": "debug",
+  "z": "nrs_t_core",
+  "name": "state",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "payload",
+  "targetType": "msg",
+  "x": 640,
+  "y": 520,
+  "wires": []
+ },
+ {
+  "id": "nrs_rs_i",
+  "type": "inject",
+  "z": "nrs_t_core",
+  "name": "RESET STATE (counters, heats)",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "",
+  "crontab": "",
+  "once": false,
+  "onceDelay": "0.5",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 580,
+  "wires": [
+   [
+    "nrs_rs"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_rs",
+  "type": "function",
+  "z": "nrs_t_core",
+  "name": "RESET STATE",
+  "func": "var rt = global.get('rt'); if (rt) { rt.S = {}; rt.tags = {}; }\nnode.status({fill: 'yellow', shape: 'dot', text: 'state cleared'});\nreturn null;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 580,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "nrs_t_http",
+  "type": "tab",
+  "label": "4 HTTP (viewer, data, log)",
+  "disabled": false,
+  "info": "/<name>/view page, /<name>/data?m=F1&day=YYYYMMDD&tail=1080, /<name>/log?m=F1&day=YYYYMMDD (download), /<name>/state (JSON). Nothing to edit."
+ },
+ {
+  "id": "nrs_h_v",
+  "type": "http in",
+  "z": "nrs_t_http",
+  "name": "GET /<name>/view",
+  "url": "/:s/view",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 130,
+  "y": 60,
+  "wires": [
+   [
+    "nrs_h_vc"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_vp",
+  "type": "template",
+  "z": "nrs_t_http",
+  "name": "page html",
+  "field": "payload",
+  "fieldType": "msg",
+  "format": "html",
+  "syntax": "plain",
+  "template": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Gateway log</title>\n<style>\nbody{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f3f4f6;color:#111}\n.top{background:#1f2937;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}\n.top h1{font-size:17px;margin:0 10px 0 0}.top label{font-size:13px}.top input,.top select,.top button{font-size:13px;padding:3px 6px}\n.wrap{padding:12px 14px}.pill{font-size:12px;padding:2px 8px;border-radius:10px;background:#374151}\n.on{background:#047857}.off{background:#b91c1c}\n.cards{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}\n.card{background:#fff;border-radius:6px;padding:8px 12px;min-width:230px;flex:1;box-shadow:0 1px 2px #0002;border-top:4px solid #6b7280}\n.card h3{margin:0 0 4px;font-size:15px}.card .r{font-size:12px;color:#374151;margin:1px 0}\ncanvas{background:#fff;border-radius:6px;width:100%;height:230px;display:block;box-shadow:0 1px 2px #0002}\nh2{font-size:14px;margin:14px 0 6px}\ntable{border-collapse:collapse;width:100%;background:#fff;font-size:12px}\nth,td{border-bottom:1px solid #e5e7eb;padding:3px 6px;text-align:right;white-space:nowrap}\nth{position:sticky;top:0;background:#e5e7eb}td:first-child,th:first-child{text-align:left}\n.tw{max-height:430px;overflow:auto;border-radius:6px;box-shadow:0 1px 2px #0002}\n</style></head><body>\n<div class=\"top\"><h1 id=\"ttl\">Gateway log</h1>\n<span class=\"pill\" id=\"mq\">MQTT ?</span><span class=\"pill\" id=\"gt\"></span>\n<label>Machine <select id=\"mm\"></select></label>\n<label>Day <input type=\"date\" id=\"day\"></label>\n<label>Show <select id=\"tail\"><option value=\"360\">last 1 h</option><option value=\"1080\" selected>last 3 h</option><option value=\"2160\">last 6 h</option><option value=\"4320\">last 12 h</option><option value=\"0\">whole day</option></select></label>\n<label>Graph <select id=\"col\"></select></label>\n<label><input type=\"checkbox\" id=\"auto\" checked> auto 30 s</label>\n<button id=\"go\">Refresh</button><button id=\"dl\">Download CSV</button><span id=\"msg\" style=\"font-size:12px;color:#fbbf24\"></span></div>\n<div class=\"wrap\"><div class=\"cards\" id=\"cards\"></div>\n<canvas id=\"cv\" width=\"1200\" height=\"230\"></canvas>\n<h2>Rows (newest first)</h2><div class=\"tw\"><table id=\"tb\"></table></div></div>\n<script>\nvar $=function(i){return document.getElementById(i)},ST=null,HD=[],RW=[];\nfunction pad(n){return n<10?'0'+n:''+n}\nfunction today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}\nfunction get(u,cb){var x=new XMLHttpRequest();x.open('GET',u);x.onload=function(){cb(x.status,x.responseText)};x.onerror=function(){cb(0,'')};x.send()}\nfunction state(){get('state',function(s,t){if(s!==200)return;ST=JSON.parse(t);\n $('ttl').textContent=ST.site||'Gateway log';var m=$('mq');m.textContent='MQTT '+(ST.mqtt_on?'ON':'OFF')+(ST.last_send?' | last send '+ST.last_send.age_s+' s ago':'');m.className='pill '+(ST.mqtt_on?'on':'off');\n $('gt').textContent='gateway time '+ST.gateway_time.slice(0,24);\n if(!$('mm').options.length){Object.keys(ST.machines).forEach(function(k){var o=document.createElement('option');o.value=o.textContent=k;$('mm').appendChild(o)});}\n var h='';Object.keys(ST.machines).forEach(function(k){var M=ST.machines[k],v=M.values||{};h+='<div class=\"card\"><h3>'+k+' <small>'+M.type+'</small></h3><div class=\"r\"><b>'+(M.info||'')+'</b></div>';\n  Object.keys(v).forEach(function(n){h+='<div class=\"r\">'+n+': '+(v[n]===null?'-':v[n])+'</div>'});\n  var w=M.waiting_to_send||{};Object.keys(w).forEach(function(n){h+='<div class=\"r\">'+n+' waiting: '+w[n]+'</div>'});h+='</div>'});$('cards').innerHTML=h;})}\nfunction load(){var d=$('day').value.replace(/-/g,''),m=$('mm').value;if(!m)return;\n get('data?m='+m+'&day='+d+'&tail='+$('tail').value,function(s,t){if(s!==200){$('msg').textContent=t.split('\\n')[0];HD=[];RW=[];draw();return}$('msg').textContent='';\n  var L=t.split('\\n');HD=L[0].split(',');RW=L.slice(1).filter(function(x){return x}).map(function(x){return x.split(',')});\n  var c=$('col'),keep=c.value;c.innerHTML='';HD.slice(1).forEach(function(h){var o=document.createElement('option');o.value=o.textContent=h;c.appendChild(o)});if(keep)c.value=keep;draw()})}\nfunction draw(){var h='<tr>'+HD.map(function(x){return'<th>'+x+'</th>'}).join('')+'</tr>';\n for(var i=RW.length-1;i>=Math.max(0,RW.length-300);i--)h+='<tr>'+RW[i].map(function(x){return'<td>'+x+'</td>'}).join('')+'</tr>';$('tb').innerHTML=h;\n var cv=$('cv'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);var ci=HD.indexOf($('col').value);if(ci<1||!RW.length)return;\n var ys=RW.map(function(r){return r[ci]===''?null:Number(r[ci])}),mn=1e18,mx=-1e18;ys.forEach(function(y){if(y!==null){if(y<mn)mn=y;if(y>mx)mx=y}});if(mx<=mn)mx=mn+1;\n g.strokeStyle='#2563eb';g.beginPath();var st=false;ys.forEach(function(y,i){if(y===null){st=false;return}var X=40+i*(cv.width-50)/Math.max(1,ys.length-1),Y=cv.height-20-(y-mn)/(mx-mn)*(cv.height-35);if(st)g.lineTo(X,Y);else{g.moveTo(X,Y);st=true}});g.stroke();\n g.fillStyle='#374151';g.font='11px Arial';g.fillText(mx,2,12);g.fillText(mn,2,cv.height-8);g.fillText(RW[0][0],40,cv.height-5);g.fillText(RW[RW.length-1][0],cv.width-130,cv.height-5)}\n$('day').value=today();$('go').onclick=function(){state();load()};$('col').onchange=draw;$('mm').onchange=load;$('tail').onchange=load;$('day').onchange=load;\n$('dl').onclick=function(){location='log?m='+$('mm').value+'&day='+$('day').value.replace(/-/g,'')};\nstate();setTimeout(load,400);setInterval(function(){if($('auto').checked){state();load()}},30000);\n</script></body></html>\n",
+  "x": 430,
+  "y": 60,
+  "wires": [
+   [
+    "nrs_h_vo"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_vo",
+  "type": "http response",
+  "z": "nrs_t_http",
+  "name": "reply",
+  "statusCode": "",
+  "headers": {
+   "Cache-Control": "no-store"
+  },
+  "x": 900,
+  "y": 60,
+  "wires": []
+ },
+ {
+  "id": "nrs_h_d",
+  "type": "http in",
+  "z": "nrs_t_http",
+  "name": "GET /<name>/data",
+  "url": "/:s/data",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 130,
+  "y": 160,
+  "wires": [
+   [
+    "nrs_h_dp"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_dp",
+  "type": "function",
+  "z": "nrs_t_http",
+  "name": "pick file",
+  "func": "// HTTP pick file - machine and day are checked against CONFIG, so only real log files can be read.\nvar G = global.get('cfg');\nfunction pad(n) { return (n < 10 ? '0' : '') + n; }\nvar d = new Date(), q = (msg.req && msg.req.query) ? msg.req.query : {};\nmsg.gwToday = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());\nmsg.gwNow = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());\nfunction bad(t) { msg.statusCode = 400; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = t; return [null, msg]; }\nvar sp = (msg.req && msg.req.params) ? msg.req.params.s : '';\nif (!G) return bad('no config loaded');\nif (sp !== G.site.http) return bad('Use /' + G.site.http + '/...');\nvar m = String(q.m || Object.keys(G.machines)[0] || ''), day = String(q.day || msg.gwToday);\nif (!G.machines[m]) return bad('Unknown machine. Use ?m=' + Object.keys(G.machines).join(' or '));\nif (!/^\\d{8}$/.test(day)) return bad('Use ?day=YYYYMMDD');\nvar tail = parseInt(q.tail, 10); if (!isFinite(tail) || tail < 0) tail = 1080; if (tail > 20000) tail = 20000;\nmsg.day = day; msg.tail = tail; msg.fname = 'raw-' + day + '-' + m + '.csv'; msg.filename = G.site.log.dir + '/' + msg.fname;\nreturn [msg, null];\n",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 160,
+  "wires": [
+   [
+    "nrs_h_dr"
+   ],
+   [
+    "nrs_h_do"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_dr",
+  "type": "file in",
+  "z": "nrs_t_http",
+  "name": "read log file",
+  "filename": "",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": true,
+  "encoding": "none",
+  "allProps": false,
+  "x": 520,
+  "y": 140,
+  "wires": [
+   [
+    "nrs_h_dt"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_dt",
+  "type": "function",
+  "z": "nrs_t_http",
+  "name": "last N rows",
+  "func": "// HTTP data - header line + last N rows (whole day when tail = 0)\nif (msg.error || typeof msg.payload !== 'string') {\n  msg.statusCode = 404; msg.headers = {'Content-Type': 'text/plain', 'Cache-Control': 'no-store'};\n  msg.payload = 'No log file for ' + msg.day + '\\nGateway time now: ' + msg.gwNow + '\\nTried to read: ' + msg.filename;\n  return msg;\n}\nvar lines = msg.payload.split('\\n'), hdr = '', data = [];\nfor (var i = 0; i < lines.length; i++) { var l = lines[i]; if (!l) continue; if (l.indexOf('time') === 0) { if (!hdr) hdr = l; } else data.push(l); }\nif (msg.tail > 0 && data.length > msg.tail) data = data.slice(data.length - msg.tail);\nmsg.statusCode = 200; msg.headers = {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'};\nmsg.payload = hdr + '\\n' + data.join('\\n');\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 700,
+  "y": 140,
+  "wires": [
+   [
+    "nrs_h_do"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_do",
+  "type": "http response",
+  "z": "nrs_t_http",
+  "name": "reply",
+  "statusCode": "",
+  "headers": {},
+  "x": 900,
+  "y": 160,
+  "wires": []
+ },
+ {
+  "id": "nrs_h_l",
+  "type": "http in",
+  "z": "nrs_t_http",
+  "name": "GET /<name>/log",
+  "url": "/:s/log",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 130,
+  "y": 260,
+  "wires": [
+   [
+    "nrs_h_lp"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_lp",
+  "type": "function",
+  "z": "nrs_t_http",
+  "name": "pick file",
+  "func": "// HTTP pick file - machine and day are checked against CONFIG, so only real log files can be read.\nvar G = global.get('cfg');\nfunction pad(n) { return (n < 10 ? '0' : '') + n; }\nvar d = new Date(), q = (msg.req && msg.req.query) ? msg.req.query : {};\nmsg.gwToday = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());\nmsg.gwNow = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());\nfunction bad(t) { msg.statusCode = 400; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = t; return [null, msg]; }\nvar sp = (msg.req && msg.req.params) ? msg.req.params.s : '';\nif (!G) return bad('no config loaded');\nif (sp !== G.site.http) return bad('Use /' + G.site.http + '/...');\nvar m = String(q.m || Object.keys(G.machines)[0] || ''), day = String(q.day || msg.gwToday);\nif (!G.machines[m]) return bad('Unknown machine. Use ?m=' + Object.keys(G.machines).join(' or '));\nif (!/^\\d{8}$/.test(day)) return bad('Use ?day=YYYYMMDD');\nvar tail = parseInt(q.tail, 10); if (!isFinite(tail) || tail < 0) tail = 1080; if (tail > 20000) tail = 20000;\nmsg.day = day; msg.tail = tail; msg.fname = 'raw-' + day + '-' + m + '.csv'; msg.filename = G.site.log.dir + '/' + msg.fname;\nreturn [msg, null];\n",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 260,
+  "wires": [
+   [
+    "nrs_h_lr"
+   ],
+   [
+    "nrs_h_lo"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_lr",
+  "type": "file in",
+  "z": "nrs_t_http",
+  "name": "read log file",
+  "filename": "",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": true,
+  "encoding": "none",
+  "allProps": false,
+  "x": 520,
+  "y": 240,
+  "wires": [
+   [
+    "nrs_h_lt"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_lt",
+  "type": "function",
+  "z": "nrs_t_http",
+  "name": "download headers",
+  "func": "// HTTP download headers\nif (msg.error || typeof msg.payload !== 'string') {\n  msg.statusCode = 404; msg.headers = {'Content-Type': 'text/plain'};\n  msg.payload = 'No log file for ' + msg.day + '\\nGateway time now: ' + msg.gwNow + '\\nTried to read: ' + msg.filename;\n  return msg;\n}\nmsg.statusCode = 200;\nmsg.headers = {'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename=\"' + msg.fname + '\"'};\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 700,
+  "y": 240,
+  "wires": [
+   [
+    "nrs_h_lo"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_lo",
+  "type": "http response",
+  "z": "nrs_t_http",
+  "name": "reply",
+  "statusCode": "",
+  "headers": {},
+  "x": 900,
+  "y": 260,
+  "wires": []
+ },
+ {
+  "id": "nrs_h_s",
+  "type": "http in",
+  "z": "nrs_t_http",
+  "name": "GET /<name>/state",
+  "url": "/:s/state",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 130,
+  "y": 360,
+  "wires": [
+   [
+    "nrs_h_sf"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_sf",
+  "type": "function",
+  "z": "nrs_t_http",
+  "name": "STATE json",
+  "func": "var G0 = global.get('cfg'), sp0 = (msg.req && msg.req.params) ? msg.req.params.s : '';\nif (G0 && sp0 !== G0.site.http) { msg.statusCode = 404; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = 'Use /' + G0.site.http + '/state'; return msg; }\n// STATE - everything the flow knows. Press SHOW STATE and read the debug sidebar (or open /nrstate in a browser).\nvar G = global.get('cfg'), rt = global.get('rt');\nif (!G || !rt) { msg.payload = 'no config loaded'; return msg; }\nvar ms = {};\nObject.keys(G.machines).forEach(function (id) {\n  var S = rt.S[id] || {};\n  ms[id] = {type: G.machines[id].type, info: S.info, values: S.v, row: S.row, waiting_to_send: S.pend, window: S.win};\n});\nvar ages = {};\nObject.keys(rt.tags).forEach(function (k) { ages[k] = {v: rt.tags[k].v, age_s: (rt.tk - rt.tags[k].tk) * (G.site.poll_s || 1)}; });\nvar d = new Date();\nmsg.payload = {site: G.site.name, gateway_time: d.toString(), tick: rt.tk, mqtt_on: rt.mqtt === undefined ? G.site.mqtt_on : rt.mqtt,\n  auto_on_at: rt.until ? new Date(rt.until).toISOString() : null, last_send: rt.sent ? {age_s: Math.round((Date.now() - rt.sent.t) / 1000), keys: rt.sent.keys} : null,\n  machines: ms, readings: ages};\nmsg.statusCode = 200; msg.headers = {'Content-Type': 'application/json', 'Cache-Control': 'no-store'};\nreturn msg;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 360,
+  "wires": [
+   [
+    "nrs_h_so"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_h_so",
+  "type": "http response",
+  "z": "nrs_t_http",
+  "name": "reply",
+  "statusCode": "",
+  "headers": {},
+  "x": 900,
+  "y": 360,
+  "wires": []
+ },
+ {
+  "id": "nrs_t_sim",
+  "type": "tab",
+  "label": "TEST simulator (disabled)",
+  "disabled": true,
+  "info": "Enable to make fake readings from CONFIG (furnace/line/cycle types only). Remove for production."
+ },
+ {
+  "id": "nrs_sim_i",
+  "type": "inject",
+  "z": "nrs_t_sim",
+  "name": "fake readings 1 s",
+  "props": [
+   {
+    "p": "payload"
+   },
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "1",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "4",
+  "topic": "",
+  "payload": "",
+  "payloadType": "date",
+  "x": 150,
+  "y": 80,
+  "wires": [
+   [
+    "nrs_sim"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_sim",
+  "type": "function",
+  "z": "nrs_t_sim",
+  "name": "SIMULATOR",
+  "func": "// SIMULATOR (test only, tab is disabled) - makes fake readings from CONFIG so the whole chain can be proven without a PLC.\n// Furnace: 0 kW, then 1500 kW heat, then off.  Line: speed 40 m/min then stop.  Cycle: counter +1 every 20 s.\nvar G = global.get('cfg'); if (!G) return null;\nvar t = (flow.get('simt') || 0) + 1; flow.set('simt', t);\nvar k = flow.get('simk') || {}, out = [];\nObject.keys(G.machines).forEach(function (id) {\n  var m = G.machines[id], I = m.in || {}, ph = t % 900, kw = (ph > 60 && ph < 700) ? 1500 : 5;\n  function arr(x) { return x === undefined ? [] : (Array.isArray(x) ? x : [x]); }\n  if (m.type === 'furnace') {\n    arr(I.kw).forEach(function (n) { out.push({topic: id + '.' + n, payload: kw / 2}); });\n    arr(I.kwh).forEach(function (n) { k[n] = (k[n] || 1000) + kw / 2 / 3600; out.push({topic: id + '.' + n, payload: k[n]}); });\n  } else if (m.type === 'line') {\n    var sp = (ph < 600) ? 40 : 0; out.push({topic: id + '.' + arr(I.speed)[0], payload: sp});\n    Object.keys(m.tags || {}).forEach(function (n) { var s = m.tags[n].src; if (m.tags[n].kind === 'delta') { k[s] = (k[s] || 5000) + sp / 60; out.push({topic: id + '.' + s, payload: k[s]}); } });\n  } else if (m.type === 'cycle') {\n    if (t % 20 === 0) k[id] = (k[id] || 100) + 1; out.push({topic: id + '.' + arr(I.count)[0], payload: k[id] || 100});\n  }\n});\nflow.set('simk', k);\nreturn [out];\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 400,
+  "y": 80,
+  "wires": [
+   [
+    "nrs_sim_out"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_sim_out",
+  "type": "link out",
+  "z": "nrs_t_sim",
+  "name": "to CALC (ingest)",
+  "mode": "link",
+  "links": [
+   "nrs_ingest"
+  ],
+  "x": 640,
+  "y": 80,
+  "wires": []
+ },
+ {
+  "id": "nrs_t_ex",
+  "type": "tab",
+  "label": "EXAMPLES (copy from here)",
+  "disabled": true,
+  "info": "Copy one of these pairs to SOURCES for a new point. The change node makes msg.topic = \"<MachineId>.<point>\"."
+ },
+ {
+  "id": "nrs_ex_g",
+  "type": "edge get node",
+  "z": "nrs_t_ex",
+  "name": "L1_Speed",
+  "nodeid": "L1_Speed",
+  "datatype": "STRING",
+  "x": 200,
+  "y": 80,
+  "wires": [
+   [
+    "nrs_ex_c"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_ex_c",
+  "type": "change",
+  "z": "nrs_t_ex",
+  "name": "topic L1.L1_Speed",
+  "rules": [
+   {
+    "t": "set",
+    "p": "topic",
+    "pt": "msg",
+    "to": "L1.L1_Speed",
+    "tot": "str"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 420,
+  "y": 80,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "nrs_ex_s7",
+  "type": "s7 in",
+  "z": "nrs_t_ex",
+  "endpoint": "nrs_ex_ep",
+  "mode": "single",
+  "variable": "Cycle_Counter",
+  "diff": false,
+  "name": "s7 in Cycle_Counter",
+  "x": 200,
+  "y": 160,
+  "wires": [
+   [
+    "nrs_ex_c2"
+   ]
+  ]
+ },
+ {
+  "id": "nrs_ex_c2",
+  "type": "change",
+  "z": "nrs_t_ex",
+  "name": "topic C1.Cycle_Counter",
+  "rules": [
+   {
+    "t": "set",
+    "p": "topic",
+    "pt": "msg",
+    "to": "C1.Cycle_Counter",
+    "tot": "str"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 440,
+  "y": 160,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "nrs_ex_ep",
+  "type": "s7 endpoint",
+  "transport": "iso-on-tcp",
+  "address": "192.168.0.10",
+  "port": "102",
+  "rack": "0",
+  "slot": "2",
+  "localtsaphi": "01",
+  "localtsaplo": "00",
+  "remotetsaphi": "01",
+  "remotetsaplo": "00",
+  "connmode": "rack-slot",
+  "adapter": "",
+  "busaddr": "2",
+  "cycletime": "1000",
+  "timeout": "2000",
+  "name": "PLC",
+  "vartable": [
+   {
+    "addr": "DB1,INT6",
+    "name": "Cycle_Counter"
+   }
+  ]
+ },
+ {
+  "id": "nrs_h_vc",
+  "type": "function",
+  "z": "nrs_t_http",
+  "name": "path check",
+  "func": "var G = global.get('cfg'), sp = (msg.req && msg.req.params) ? msg.req.params.s : '';\nif (!G || sp !== G.site.http) { msg.statusCode = 404; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = G ? 'Use /' + G.site.http + '/view' : 'no config loaded'; return [null, msg]; }\nreturn [msg, null];",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 250,
+  "y": 60,
+  "wires": [
+   [
+    "nrs_h_vp"
+   ],
+   [
+    "nrs_h_vo"
+   ]
+  ]
+ }
+]
