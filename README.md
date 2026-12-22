@@ -20,7 +20,8 @@ Certificate and key contents are never stored here.
 | `flows/` | Exports from each gateway with the placeholders above, one file per gateway and date. Add a new file each time you export from a gateway; change nothing else by hand. |
 | `addons/mqtt-monitor/` | Watch-only MQTT monitor (seq, AWS ack / no ack, journal, daily page). Source, import files and test harness. |
 | `addons/mqtt-queue-not-used/` | Queue/resend version built on 22 Dec 2026. Not used: you chose watch-only. Kept as a record. |
-| `standard/v4/` | Node-RED standard v4 (generic base for new sites). Not deployed on any Site gateway. |
+| `standard/v4/` | Node-RED standard v4: the generic base flow for new sites, with its README. Tested in Node-RED 2.2.3 on Node.js 12 on a PC, not on an M300 or any gateway yet. |
+| `sites/` | One folder per site with the current flow and a suggested v4 update. |
 | `docs/m300-exec-commands.md`, `tools/command-runner.json` | Shell commands through the exec node (no SSH on the M300), and a small tab to run them |
 | `DEPLOYED.md` | What is actually running on each gateway, and what was checked. |
 
