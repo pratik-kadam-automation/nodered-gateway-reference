@@ -24,6 +24,13 @@ Certificate and key contents are never stored here.
 | `docs/m300-exec-commands.md`, `tools/command-runner.json` | Shell commands through the exec node (no SSH on the M300), and a small tab to run them |
 | `DEPLOYED.md` | What is actually running on each gateway, and what was checked. |
 
+## Before anything else: get the gateway's versions
+Every flow here is built and tested for one runtime. Before building or changing a flow for any gateway, get its versions and test only on those:
+- Node-RED: editor menu > About (or the version shown at the bottom of the menu).
+- Node.js: `node -v` through the exec node (see `docs/m300-exec-commands.md`).
+
+Known so far: the MR furnace and CCM M300s run Node-RED 2.2.3 (Pratik, Dec 2026) and Node.js v12 (noted on the furnace gateway, 16 Dec 2026). Record each new gateway's versions in `DEPLOYED.md`.
+
 ## How to change a gateway
 1. On the gateway: Menu > Export > All flows > Download. Add it to `flows/` as `<site>_<gateway id>_<YYYY-MM-DD>.json` and commit before changing anything.
 2. Change only CONFIG nodes, or build an add-on from `addons/` against that export.
