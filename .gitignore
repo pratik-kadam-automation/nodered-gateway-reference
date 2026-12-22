@@ -1,0 +1,3 @@
+addons/mqtt-monitor/test/work/
+__pycache__/
+*.pyc

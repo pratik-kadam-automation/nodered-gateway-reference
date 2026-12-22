@@ -1,0 +1,2766 @@
+[
+    {
+        "id": "3ac0108098330c62",
+        "type": "tab",
+        "label": "F1 furnace",
+        "disabled": false,
+        "info": "Edit only the CONFIG node. After a Modified-Nodes deploy click 'load config on deploy'. File nodes: Filename stays EMPTY. MQTT goes out through the 'MQTT' tab (pick the AWS broker there once)."
+    },
+    {
+        "id": "e6d46a7a1745fd56",
+        "type": "tab",
+        "label": "F2 furnace",
+        "disabled": false,
+        "info": "Edit only the CONFIG node. After a Modified-Nodes deploy click 'load config on deploy'. File nodes: Filename stays EMPTY. MQTT goes out through the 'MQTT' tab (pick the AWS broker there once)."
+    },
+    {
+        "id": "4bb883acbc1ad430",
+        "type": "tab",
+        "label": "F3 furnace",
+        "disabled": false,
+        "info": "Edit only the CONFIG node. After a Modified-Nodes deploy click 'load config on deploy'. File nodes: Filename stays EMPTY. MQTT goes out through the 'MQTT' tab (pick the AWS broker there once)."
+    },
+    {
+        "id": "57cd120ce3086a68",
+        "type": "tab",
+        "label": "F4 furnace",
+        "disabled": false,
+        "info": "Edit only the CONFIG node. After a Modified-Nodes deploy click 'load config on deploy'. File nodes: Filename stays EMPTY. MQTT goes out through the 'MQTT' tab (pick the AWS broker there once)."
+    },
+    {
+        "id": "26ea326ceadd30e5",
+        "type": "tab",
+        "label": "MQTT (one broker)",
+        "disabled": false,
+        "info": "All furnaces send here. Double-click 'AWS Publish' and create/pick the AWS IoT broker ONCE (mqtts, port 8883, cert/key/CA files you upload, birth message topic empty). Topic comes from the message."
+    },
+    {
+        "id": "dl_tab",
+        "type": "tab",
+        "label": "Log download",
+        "disabled": false,
+        "info": "Open http://GATEWAY-IP:1880/frlog?day=YYYYMMDD  (add &x=1 if the browser shows an old file)"
+    },
+    {
+        "id": "dv_tab",
+        "type": "tab",
+        "label": "Log viewer",
+        "disabled": false,
+        "info": "Open http://GATEWAY-IP:1880/frview (pick the furnace at the top)."
+    },
+    {
+        "id": "b2f5ba43e1973f5f",
+        "type": "tls-config",
+        "name": "",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "5b7eaca0d322569b",
+        "type": "mqtt-broker",
+        "name": "Site Furnace",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "b2f5ba43e1973f5f",
+        "clientid": "GW_SITE_001_000001-nr",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "96c3d8559d0fad6e",
+        "type": "inject",
+        "z": "3ac0108098330c62",
+        "name": "load config on deploy",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 60,
+        "wires": [
+            [
+                "94f27d77b6dba0e5"
+            ]
+        ]
+    },
+    {
+        "id": "94f27d77b6dba0e5",
+        "type": "function",
+        "z": "3ac0108098330c62",
+        "name": "CONFIG (edit me)",
+        "func": "// CONFIG - the only node you edit. After Deploy, click \"load config on deploy\".\nflow.set('cfg', {\n  furnace: 'F1', prefix: 'F1_',                       // prefix of every tag sent to FAQTIS\n  deployment_id: 'DP_SITE_001', gateway_id: 'GW_SITE_001_000001',\n  topic: 'HyperGrid/DP_SITE_001/GW_SITE_001_000001/data',\n\n  kw:  ['F1_M1_kW', 'F1_M2_kW'],                      // M300 point names, summed\n  kwh: ['F1_M1_kWh', 'F1_M2_kWh'],\n\n  poll_s: 1, stale_s: 10,                             // read every 1 s (must match the inject nodes), value older than 10 s = not used\n  send_every_s: 30, log_every_s: 10,                  // MQTT message every 30 s, CSV row every 10 s\n\n  on_kw: 50,                                          // machine_on column in the CSV when kW >= this\n  start_kw: 1000, start_s: 30,                        // heat starts: >= start_kw for start_s\n  end_kw: 100, end_hold_s: 60,                        // heat ends: < end_kw for end_hold_s\n  min_min: 30, min_kwh: 500,                          // ignore shorter / smaller runs\n  kwh_max_jump: 100,                                  // bigger kWh step in one poll = glitch, ignored\n\n  mqtt_on: true,                                     // MQTT state after every reboot / restart / full deploy: false while testing, true in production\n  log: {dir: '/usr/data/program/site_log', suffix: '', max_mb: 600, min_free_mb: 500, keep_days: 0},   // oldest day deleted when the log is over max_mb OR free flash is under min_free_mb (keep_days 0 = no age limit)\n  queue: {dir: '/usr/data/program/site_queue', max_mb: 200},            // reserved for the later HTTP drain queue (not built yet)\n});\nglobal.set('site_log_dir', flow.get('cfg').log.dir);    // viewer and download tabs read this\nnode.status({fill: 'green', shape: 'dot', text: 'config loaded'});\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5e1c13859e458242",
+        "type": "inject",
+        "z": "3ac0108098330c62",
+        "name": "read points every 1 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 180,
+        "wires": [
+            [
+                "5585166482d0731e",
+                "eba06116dba2038a",
+                "c8c8e041774fbdb6",
+                "a5a2b603e48a46e5"
+            ]
+        ]
+    },
+    {
+        "id": "5585166482d0731e",
+        "type": "edge get node",
+        "z": "3ac0108098330c62",
+        "name": "F1_M1_kW",
+        "nodeid": "F1_M1_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 120,
+        "wires": [
+            [
+                "a82633b7503436f0"
+            ]
+        ]
+    },
+    {
+        "id": "a82633b7503436f0",
+        "type": "change",
+        "z": "3ac0108098330c62",
+        "name": "topic F1_M1_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F1_M1_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 120,
+        "wires": [
+            [
+                "0cfa3a82f551a163"
+            ]
+        ]
+    },
+    {
+        "id": "eba06116dba2038a",
+        "type": "edge get node",
+        "z": "3ac0108098330c62",
+        "name": "F1_M2_kW",
+        "nodeid": "F1_M2_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 160,
+        "wires": [
+            [
+                "163a21146b2a347f"
+            ]
+        ]
+    },
+    {
+        "id": "163a21146b2a347f",
+        "type": "change",
+        "z": "3ac0108098330c62",
+        "name": "topic F1_M2_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F1_M2_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 160,
+        "wires": [
+            [
+                "0cfa3a82f551a163"
+            ]
+        ]
+    },
+    {
+        "id": "c8c8e041774fbdb6",
+        "type": "edge get node",
+        "z": "3ac0108098330c62",
+        "name": "F1_M1_kWh",
+        "nodeid": "F1_M1_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 200,
+        "wires": [
+            [
+                "17031de850789485"
+            ]
+        ]
+    },
+    {
+        "id": "17031de850789485",
+        "type": "change",
+        "z": "3ac0108098330c62",
+        "name": "topic F1_M1_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F1_M1_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 200,
+        "wires": [
+            [
+                "0cfa3a82f551a163"
+            ]
+        ]
+    },
+    {
+        "id": "a5a2b603e48a46e5",
+        "type": "edge get node",
+        "z": "3ac0108098330c62",
+        "name": "F1_M2_kWh",
+        "nodeid": "F1_M2_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 240,
+        "wires": [
+            [
+                "d48d4c8752039e46"
+            ]
+        ]
+    },
+    {
+        "id": "d48d4c8752039e46",
+        "type": "change",
+        "z": "3ac0108098330c62",
+        "name": "topic F1_M2_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F1_M2_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 240,
+        "wires": [
+            [
+                "0cfa3a82f551a163"
+            ]
+        ]
+    },
+    {
+        "id": "50fa5751ab0c8dce",
+        "type": "inject",
+        "z": "3ac0108098330c62",
+        "name": "tick every 1 s (after reads)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10.5",
+        "topic": "__tick__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 360,
+        "wires": [
+            [
+                "0cfa3a82f551a163"
+            ]
+        ]
+    },
+    {
+        "id": "0cfa3a82f551a163",
+        "type": "function",
+        "z": "3ac0108098330c62",
+        "name": "CALC",
+        "func": "// CALC - edge get readings are stored; every 1 s tick does the maths\nvar c = flow.get('cfg');\nif (!c || !c.log_every_s) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar tags = flow.get('tags') || {}, tk = flow.get('tick') || 0;\n\nif (msg.topic !== '__tick__') {                       // a reading: keep it if it is a number\n  var x = Number(msg.payload);\n  if (msg.payload !== '' && msg.payload !== null && isFinite(x)) tags[msg.topic] = {v: x, tk: tk};\n  flow.set('tags', tags); return null;\n}\ntk++; flow.set('tick', tk);\nvar S = flow.get('S') || {k: {}, win: 0, run: false, sc: 0, low: 0, e: 0, pend: 0, done: 0, last: null};\nfunction get(n) { var t = tags[n]; return (t && tk - t.tk <= c.stale_s / c.poll_s) ? t.v : null; }\nfunction sum(list) { var s = 0; for (var i = 0; i < list.length; i++) { var v = get(list[i]); if (v === null) return null; s += v; } return s; }\n\n// kWh: energy added this tick = counter increase; a jump or a zero is ignored (counter just re-syncs)\nvar add = 0, kwh = 0, kwhOk = true;\nc.kwh.forEach(function (n) {\n  var r = get(n);\n  if (r === null || r <= 0) { kwhOk = false; return; }\n  var d = (S.k[n] === undefined) ? 0 : r - S.k[n];\n  if (d >= 0 && d <= c.kwh_max_jump) add += d;\n  S.k[n] = r; kwh += r;\n});\nS.win += add;\nvar kw = sum(c.kw), on = (kw !== null && kw >= c.on_kw);\n\n// heat (batch) detection\nvar N = c.start_s / c.poll_s, H = c.end_hold_s / c.poll_s;\nif (kw !== null) {\n  if (!S.run) {\n    if (kw >= c.start_kw) { S.e += add; S.sc++; if (S.sc >= N) { S.run = true; S.t0 = tk - S.sc + 1; S.sc = 0; S.low = 0; S.pk = kw; } }\n    else { S.sc = 0; S.e = 0; }\n  } else {\n    S.e += add;\n    if (kw > S.pk) S.pk = kw;\n    if (kw < c.end_kw) {\n      if (S.low === 0) { S.t1 = tk; S.eDrop = S.e; }          // moment the power dropped\n      S.low++;\n      if (S.low > H) {                                         // low long enough: heat is over\n        var dur = (S.t1 - S.t0) * c.poll_s / 60;\n        if (dur >= c.min_min && S.eDrop >= c.min_kwh) { S.done++; S.pend++; S.last = {kwh: S.eDrop, dur: dur, pk: S.pk}; }\n        S.run = false; S.e = 0; S.low = 0;\n      }\n    } else S.low = 0;\n  }\n}\nflow.set('S', S);\nnode.status({fill: kw === null ? 'red' : 'green', shape: 'dot',\n  text: (kw === null ? 'METERS OFFLINE' : Math.round(kw) + ' kW') + (S.run ? ' | HEAT' : '') + ' | done ' + S.done});\n\n// CSV row every log_every_s (gateway local time)\nvar row = null;\nif (tk % Math.round(c.log_every_s / c.poll_s) === 0) {\n  var t0 = new Date(), ts = new Date(t0.getTime() - t0.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');\n  var r1 = function (v) { return v === null ? '' : Math.round(v * 10) / 10; };\n  var g = function (n) { var v = get(n); return v === null ? '' : v; };\n  row = {payload: [ts, tk, r1(kw), g(c.kw[0]), g(c.kw[1]), g(c.kwh[0]), g(c.kwh[1]), '',\n                   on ? 1 : 0, S.run ? 1 : 0, Math.round(S.run ? S.e : 0), S.done].join(','), day: ts.slice(0, 10).replace(/-/g, '')};\n}\n\n// MQTT message every send_every_s\nvar out = null;\nif (tk % Math.round(c.send_every_s / c.poll_s) === 0) {\n  var p = c.prefix, data = {};\n  function put(k, v) { if (v !== null && isFinite(v)) data[p + k] = Math.round(v * 100) / 100; }\n  put('kW', kw);\n  if (kwhOk) { put('kWh', kwh); put('dkWh', S.win); }          // total and delta (energy of this window)\n  S.win = 0;\n  data[p + 'On'] = on ? 1 : 0;                                 // furnace on: kW >= on_kw (0 also when meters are offline)\n  data[p + 'Run'] = (kw !== null && S.run) ? 1 : 0;\n  data[p + 'Bn'] = S.pend;                                     // delta: heats finished since the last message that was sent\n  if (S.last) { put('LkWh', S.last.kwh); put('LMin', S.last.dur); }   // last finished heat (kWh, minutes)\n  out = {topic: c.topic, _bc: S.pend, payload: {deployment_id: c.deployment_id, gateway_id: c.gateway_id, data: data}};\n}\nreturn [out, row];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 880,
+        "y": 340,
+        "wires": [
+            [
+                "e2e04d46b4d5b70a",
+                "0eb52490aab57489"
+            ],
+            [
+                "14705d6c3bf10461"
+            ]
+        ]
+    },
+    {
+        "id": "0eb52490aab57489",
+        "type": "link out",
+        "z": "3ac0108098330c62",
+        "name": "to all-furnaces view (MQTT tab)",
+        "mode": "link",
+        "links": [
+            "0d3e5ba74657c199"
+        ],
+        "x": 1170,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "e2e04d46b4d5b70a",
+        "type": "function",
+        "z": "3ac0108098330c62",
+        "name": "GATE",
+        "func": "// GATE - blocks or passes the cloud send. After a restart it follows CONFIG mqtt_on; the buttons override until the next restart.\n// While MQTT is OFF the heat counter for the cloud (pend) is cleared, so switching MQTT on never sends old heats as one jump (they stay in the CSV).\nif (msg.topic === '__ctl__') { flow.set('mqtt', msg.payload === 'on'); }\nvar on = flow.get('mqtt');\nif (on === undefined) on = (flow.get('cfg') || {}).mqtt_on === true;\nnode.status({fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF'});\nvar S = flow.get('S');\nif (msg.topic === '__ctl__' || !on) { if (S) { S.pend = 0; flow.set('S', S); } return null; }\nS.pend = Math.max(0, S.pend - msg._bc); flow.set('S', S);   // heats sent, clear them\ndelete msg._bc;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 340,
+        "wires": [
+            [
+                "e7f6510d2d8dece3"
+            ]
+        ]
+    },
+    {
+        "id": "e7f6510d2d8dece3",
+        "type": "link out",
+        "z": "3ac0108098330c62",
+        "name": "to MQTT tab",
+        "mode": "link",
+        "links": [
+            "224b8264cfaf0688"
+        ],
+        "x": 1250,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "cbdf483704e1c1c9",
+        "type": "inject",
+        "z": "3ac0108098330c62",
+        "name": "MQTT ENABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "on",
+        "payloadType": "str",
+        "x": 880,
+        "y": 440,
+        "wires": [
+            [
+                "e2e04d46b4d5b70a"
+            ]
+        ]
+    },
+    {
+        "id": "67f6a8809b0714e0",
+        "type": "inject",
+        "z": "3ac0108098330c62",
+        "name": "MQTT DISABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "off",
+        "payloadType": "str",
+        "x": 880,
+        "y": 480,
+        "wires": [
+            [
+                "e2e04d46b4d5b70a"
+            ]
+        ]
+    },
+    {
+        "id": "14705d6c3bf10461",
+        "type": "function",
+        "z": "3ac0108098330c62",
+        "name": "LOG",
+        "func": "// LOG - collect 3 rows (30 s), then write them to the day file. File node Filename stays EMPTY.\nvar cf = flow.get('cfg');\nif (!cf || !cf.log) return null;                  // CALC already shows the 'click load config' warning\nvar b = flow.get('lb') || [];\nb.push(msg.payload);\nif (b.length < 3) { flow.set('lb', b); return null; }\nflow.set('lb', []);\nvar f = cf.log.dir + '/raw-' + msg.day + (cf.log.suffix || '') + '.csv';\nmsg.filename = f;\nmsg.payload = (flow.get('lf') !== f ? 'time,tk,kw_total,kw_m1,kw_m2,kwh_m1,kwh_m2,i_total,machine_on,batch_run,batch_kwh,batches_done\\n' : '') + b.join('\\n') + '\\n';\nflow.set('lf', f);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 560,
+        "wires": [
+            [
+                "6936fbd53f662f2d"
+            ]
+        ]
+    },
+    {
+        "id": "6936fbd53f662f2d",
+        "type": "file",
+        "z": "3ac0108098330c62",
+        "name": "raw log (append)",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 1290,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7622e83dd5a52121",
+        "type": "inject",
+        "z": "3ac0108098330c62",
+        "name": "purge hourly (click = run now)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "2 * * * *",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 640,
+        "wires": [
+            [
+                "541d0c4e27b10742"
+            ]
+        ]
+    },
+    {
+        "id": "541d0c4e27b10742",
+        "type": "function",
+        "z": "3ac0108098330c62",
+        "name": "PURGE",
+        "func": "// PURGE (hourly) - FIFO by space: delete the oldest day file while the log is over max_mb OR free flash is under min_free_mb\n// (today's file is never deleted). Prints LOW SPACE if it is still low afterwards.\nvar L = (flow.get('cfg') || {}).log;\nif (!L) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar mx = L.max_mb || 600, mf = L.min_free_mb || 0;   // missing setting = safe default\nvar free = \"$(df -k . | tail -1 | tr -s ' ' | cut -d' ' -f4)\";\nvar low = '[ ' + free + ' -lt ' + Math.round(mf * 1024) + ' ]';\nmsg.payload = 'cd ' + L.dir + ' || exit 0; ' +\n  (L.keep_days > 0 ? 'for f in $(find . -name \"raw-*.csv\" -mtime +' + L.keep_days + '); do rm -f \"$f\"; done; ' : '') +\n  'while ( [ $(du -sk . | cut -f1) -gt ' + Math.round(mx * 1024) + ' ] || ' + low + ' ) && [ $(ls raw-*.csv | wc -l) -gt 1 ]; do rm -f $(ls raw-*.csv | head -1); done; ' +\n  low + ' && echo \"LOW SPACE: free flash under ' + mf + ' MB, nothing more to delete\"; true';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 640,
+        "wires": [
+            [
+                "e517f68543d410ed"
+            ]
+        ]
+    },
+    {
+        "id": "e517f68543d410ed",
+        "type": "exec",
+        "z": "3ac0108098330c62",
+        "command": "",
+        "addpay": "payload",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "20",
+        "winHide": false,
+        "oldrc": false,
+        "name": "run purge",
+        "x": 1260,
+        "y": 640,
+        "wires": [
+            [
+                "eb65134c38568b7e"
+            ],
+            [
+                "eb65134c38568b7e"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "eb65134c38568b7e",
+        "type": "debug",
+        "z": "3ac0108098330c62",
+        "name": "purge warnings / errors",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1490,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "ec383dd4cc6007d1",
+        "type": "inject",
+        "z": "3ac0108098330c62",
+        "name": "SHOW STATE",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 720,
+        "wires": [
+            [
+                "ec7dbb6b5c92ea21"
+            ]
+        ]
+    },
+    {
+        "id": "ec7dbb6b5c92ea21",
+        "type": "function",
+        "z": "3ac0108098330c62",
+        "name": "STATE",
+        "func": "// STATE - show everything the flow knows (press SHOW STATE, read the debug sidebar)\nmsg.payload = {tick: flow.get('tick'), state: flow.get('S'), tags: flow.get('tags')};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 720,
+        "wires": [
+            [
+                "58d6bc32689d4f88"
+            ]
+        ]
+    },
+    {
+        "id": "58d6bc32689d4f88",
+        "type": "debug",
+        "z": "3ac0108098330c62",
+        "name": "state",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1290,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "c474c83a12e0a407",
+        "type": "inject",
+        "z": "e6d46a7a1745fd56",
+        "name": "load config on deploy",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 60,
+        "wires": [
+            [
+                "3aecb7433be43a5b"
+            ]
+        ]
+    },
+    {
+        "id": "3aecb7433be43a5b",
+        "type": "function",
+        "z": "e6d46a7a1745fd56",
+        "name": "CONFIG (edit me)",
+        "func": "// CONFIG - the only node you edit. After Deploy, click \"load config on deploy\".\nflow.set('cfg', {\n  furnace: 'F2', prefix: 'F2_',                       // prefix of every tag sent to FAQTIS\n  deployment_id: 'DP_SITE_001', gateway_id: 'GW_SITE_001_000001',\n  topic: 'HyperGrid/DP_SITE_001/GW_SITE_001_000001/data',\n\n  kw:  ['F2_M1_kW', 'F2_M2_kW'],                      // M300 point names, summed\n  kwh: ['F2_M1_kWh', 'F2_M2_kWh'],\n\n  poll_s: 1, stale_s: 10,                             // read every 1 s (must match the inject nodes), value older than 10 s = not used\n  send_every_s: 30, log_every_s: 10,                  // MQTT message every 30 s, CSV row every 10 s\n\n  on_kw: 50,                                          // machine_on column in the CSV when kW >= this\n  start_kw: 1000, start_s: 30,                        // heat starts: >= start_kw for start_s\n  end_kw: 100, end_hold_s: 60,                        // heat ends: < end_kw for end_hold_s\n  min_min: 30, min_kwh: 500,                          // ignore shorter / smaller runs\n  kwh_max_jump: 100,                                  // bigger kWh step in one poll = glitch, ignored\n\n  mqtt_on: true,                                     // MQTT state after every reboot / restart / full deploy: false while testing, true in production\n  log: {dir: '/usr/data/program/site_log', suffix: '-F2', max_mb: 600, min_free_mb: 500, keep_days: 0},   // oldest day deleted when the log is over max_mb OR free flash is under min_free_mb (keep_days 0 = no age limit)\n  queue: {dir: '/usr/data/program/site_queue', max_mb: 200},            // reserved for the later HTTP drain queue (not built yet)\n});\nglobal.set('site_log_dir', flow.get('cfg').log.dir);    // viewer and download tabs read this\nnode.status({fill: 'green', shape: 'dot', text: 'config loaded'});\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7a0eebfbcf30c4bc",
+        "type": "inject",
+        "z": "e6d46a7a1745fd56",
+        "name": "read points every 1 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10.25",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 180,
+        "wires": [
+            [
+                "1be2d8b957e01c0a",
+                "dcf941a22fb9b670",
+                "8b072460de165978",
+                "d9971c1941070717"
+            ]
+        ]
+    },
+    {
+        "id": "1be2d8b957e01c0a",
+        "type": "edge get node",
+        "z": "e6d46a7a1745fd56",
+        "name": "F2_M1_kW",
+        "nodeid": "F2_M1_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 120,
+        "wires": [
+            [
+                "f571dbddc81cc36d"
+            ]
+        ]
+    },
+    {
+        "id": "f571dbddc81cc36d",
+        "type": "change",
+        "z": "e6d46a7a1745fd56",
+        "name": "topic F2_M1_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F2_M1_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 120,
+        "wires": [
+            [
+                "603c0b7abc64f3a7"
+            ]
+        ]
+    },
+    {
+        "id": "dcf941a22fb9b670",
+        "type": "edge get node",
+        "z": "e6d46a7a1745fd56",
+        "name": "F2_M2_kW",
+        "nodeid": "F2_M2_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 160,
+        "wires": [
+            [
+                "afacbcdd2d44352e"
+            ]
+        ]
+    },
+    {
+        "id": "afacbcdd2d44352e",
+        "type": "change",
+        "z": "e6d46a7a1745fd56",
+        "name": "topic F2_M2_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F2_M2_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 160,
+        "wires": [
+            [
+                "603c0b7abc64f3a7"
+            ]
+        ]
+    },
+    {
+        "id": "8b072460de165978",
+        "type": "edge get node",
+        "z": "e6d46a7a1745fd56",
+        "name": "F2_M1_kWh",
+        "nodeid": "F2_M1_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 200,
+        "wires": [
+            [
+                "2c592690a1e833fb"
+            ]
+        ]
+    },
+    {
+        "id": "2c592690a1e833fb",
+        "type": "change",
+        "z": "e6d46a7a1745fd56",
+        "name": "topic F2_M1_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F2_M1_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 200,
+        "wires": [
+            [
+                "603c0b7abc64f3a7"
+            ]
+        ]
+    },
+    {
+        "id": "d9971c1941070717",
+        "type": "edge get node",
+        "z": "e6d46a7a1745fd56",
+        "name": "F2_M2_kWh",
+        "nodeid": "F2_M2_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 240,
+        "wires": [
+            [
+                "5ab67302867fa92e"
+            ]
+        ]
+    },
+    {
+        "id": "5ab67302867fa92e",
+        "type": "change",
+        "z": "e6d46a7a1745fd56",
+        "name": "topic F2_M2_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F2_M2_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 240,
+        "wires": [
+            [
+                "603c0b7abc64f3a7"
+            ]
+        ]
+    },
+    {
+        "id": "4d3aece67db76b62",
+        "type": "inject",
+        "z": "e6d46a7a1745fd56",
+        "name": "tick every 1 s (after reads)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10.75",
+        "topic": "__tick__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 360,
+        "wires": [
+            [
+                "603c0b7abc64f3a7"
+            ]
+        ]
+    },
+    {
+        "id": "603c0b7abc64f3a7",
+        "type": "function",
+        "z": "e6d46a7a1745fd56",
+        "name": "CALC",
+        "func": "// CALC - edge get readings are stored; every 1 s tick does the maths\nvar c = flow.get('cfg');\nif (!c || !c.log_every_s) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar tags = flow.get('tags') || {}, tk = flow.get('tick') || 0;\n\nif (msg.topic !== '__tick__') {                       // a reading: keep it if it is a number\n  var x = Number(msg.payload);\n  if (msg.payload !== '' && msg.payload !== null && isFinite(x)) tags[msg.topic] = {v: x, tk: tk};\n  flow.set('tags', tags); return null;\n}\ntk++; flow.set('tick', tk);\nvar S = flow.get('S') || {k: {}, win: 0, run: false, sc: 0, low: 0, e: 0, pend: 0, done: 0, last: null};\nfunction get(n) { var t = tags[n]; return (t && tk - t.tk <= c.stale_s / c.poll_s) ? t.v : null; }\nfunction sum(list) { var s = 0; for (var i = 0; i < list.length; i++) { var v = get(list[i]); if (v === null) return null; s += v; } return s; }\n\n// kWh: energy added this tick = counter increase; a jump or a zero is ignored (counter just re-syncs)\nvar add = 0, kwh = 0, kwhOk = true;\nc.kwh.forEach(function (n) {\n  var r = get(n);\n  if (r === null || r <= 0) { kwhOk = false; return; }\n  var d = (S.k[n] === undefined) ? 0 : r - S.k[n];\n  if (d >= 0 && d <= c.kwh_max_jump) add += d;\n  S.k[n] = r; kwh += r;\n});\nS.win += add;\nvar kw = sum(c.kw), on = (kw !== null && kw >= c.on_kw);\n\n// heat (batch) detection\nvar N = c.start_s / c.poll_s, H = c.end_hold_s / c.poll_s;\nif (kw !== null) {\n  if (!S.run) {\n    if (kw >= c.start_kw) { S.e += add; S.sc++; if (S.sc >= N) { S.run = true; S.t0 = tk - S.sc + 1; S.sc = 0; S.low = 0; S.pk = kw; } }\n    else { S.sc = 0; S.e = 0; }\n  } else {\n    S.e += add;\n    if (kw > S.pk) S.pk = kw;\n    if (kw < c.end_kw) {\n      if (S.low === 0) { S.t1 = tk; S.eDrop = S.e; }          // moment the power dropped\n      S.low++;\n      if (S.low > H) {                                         // low long enough: heat is over\n        var dur = (S.t1 - S.t0) * c.poll_s / 60;\n        if (dur >= c.min_min && S.eDrop >= c.min_kwh) { S.done++; S.pend++; S.last = {kwh: S.eDrop, dur: dur, pk: S.pk}; }\n        S.run = false; S.e = 0; S.low = 0;\n      }\n    } else S.low = 0;\n  }\n}\nflow.set('S', S);\nnode.status({fill: kw === null ? 'red' : 'green', shape: 'dot',\n  text: (kw === null ? 'METERS OFFLINE' : Math.round(kw) + ' kW') + (S.run ? ' | HEAT' : '') + ' | done ' + S.done});\n\n// CSV row every log_every_s (gateway local time)\nvar row = null;\nif (tk % Math.round(c.log_every_s / c.poll_s) === 0) {\n  var t0 = new Date(), ts = new Date(t0.getTime() - t0.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');\n  var r1 = function (v) { return v === null ? '' : Math.round(v * 10) / 10; };\n  var g = function (n) { var v = get(n); return v === null ? '' : v; };\n  row = {payload: [ts, tk, r1(kw), g(c.kw[0]), g(c.kw[1]), g(c.kwh[0]), g(c.kwh[1]), '',\n                   on ? 1 : 0, S.run ? 1 : 0, Math.round(S.run ? S.e : 0), S.done].join(','), day: ts.slice(0, 10).replace(/-/g, '')};\n}\n\n// MQTT message every send_every_s\nvar out = null;\nif (tk % Math.round(c.send_every_s / c.poll_s) === 0) {\n  var p = c.prefix, data = {};\n  function put(k, v) { if (v !== null && isFinite(v)) data[p + k] = Math.round(v * 100) / 100; }\n  put('kW', kw);\n  if (kwhOk) { put('kWh', kwh); put('dkWh', S.win); }          // total and delta (energy of this window)\n  S.win = 0;\n  data[p + 'On'] = on ? 1 : 0;                                 // furnace on: kW >= on_kw (0 also when meters are offline)\n  data[p + 'Run'] = (kw !== null && S.run) ? 1 : 0;\n  data[p + 'Bn'] = S.pend;                                     // delta: heats finished since the last message that was sent\n  if (S.last) { put('LkWh', S.last.kwh); put('LMin', S.last.dur); }   // last finished heat (kWh, minutes)\n  out = {topic: c.topic, _bc: S.pend, payload: {deployment_id: c.deployment_id, gateway_id: c.gateway_id, data: data}};\n}\nreturn [out, row];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 880,
+        "y": 340,
+        "wires": [
+            [
+                "a4c16042a71ff5a1",
+                "6b71d6bd4c94a938"
+            ],
+            [
+                "047d5ea411d5ddb3"
+            ]
+        ]
+    },
+    {
+        "id": "6b71d6bd4c94a938",
+        "type": "link out",
+        "z": "e6d46a7a1745fd56",
+        "name": "to all-furnaces view (MQTT tab)",
+        "mode": "link",
+        "links": [
+            "0d3e5ba74657c199"
+        ],
+        "x": 1170,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "a4c16042a71ff5a1",
+        "type": "function",
+        "z": "e6d46a7a1745fd56",
+        "name": "GATE",
+        "func": "// GATE - blocks or passes the cloud send. After a restart it follows CONFIG mqtt_on; the buttons override until the next restart.\n// While MQTT is OFF the heat counter for the cloud (pend) is cleared, so switching MQTT on never sends old heats as one jump (they stay in the CSV).\nif (msg.topic === '__ctl__') { flow.set('mqtt', msg.payload === 'on'); }\nvar on = flow.get('mqtt');\nif (on === undefined) on = (flow.get('cfg') || {}).mqtt_on === true;\nnode.status({fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF'});\nvar S = flow.get('S');\nif (msg.topic === '__ctl__' || !on) { if (S) { S.pend = 0; flow.set('S', S); } return null; }\nS.pend = Math.max(0, S.pend - msg._bc); flow.set('S', S);   // heats sent, clear them\ndelete msg._bc;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 340,
+        "wires": [
+            [
+                "54353e8ec48c64c9"
+            ]
+        ]
+    },
+    {
+        "id": "54353e8ec48c64c9",
+        "type": "link out",
+        "z": "e6d46a7a1745fd56",
+        "name": "to MQTT tab",
+        "mode": "link",
+        "links": [
+            "224b8264cfaf0688"
+        ],
+        "x": 1250,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "e0d778cc29e0d75b",
+        "type": "inject",
+        "z": "e6d46a7a1745fd56",
+        "name": "MQTT ENABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "on",
+        "payloadType": "str",
+        "x": 880,
+        "y": 440,
+        "wires": [
+            [
+                "a4c16042a71ff5a1"
+            ]
+        ]
+    },
+    {
+        "id": "4585c67aa4ab8360",
+        "type": "inject",
+        "z": "e6d46a7a1745fd56",
+        "name": "MQTT DISABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "off",
+        "payloadType": "str",
+        "x": 880,
+        "y": 480,
+        "wires": [
+            [
+                "a4c16042a71ff5a1"
+            ]
+        ]
+    },
+    {
+        "id": "047d5ea411d5ddb3",
+        "type": "function",
+        "z": "e6d46a7a1745fd56",
+        "name": "LOG",
+        "func": "// LOG - collect 3 rows (30 s), then write them to the day file. File node Filename stays EMPTY.\nvar cf = flow.get('cfg');\nif (!cf || !cf.log) return null;                  // CALC already shows the 'click load config' warning\nvar b = flow.get('lb') || [];\nb.push(msg.payload);\nif (b.length < 3) { flow.set('lb', b); return null; }\nflow.set('lb', []);\nvar f = cf.log.dir + '/raw-' + msg.day + (cf.log.suffix || '') + '.csv';\nmsg.filename = f;\nmsg.payload = (flow.get('lf') !== f ? 'time,tk,kw_total,kw_m1,kw_m2,kwh_m1,kwh_m2,i_total,machine_on,batch_run,batch_kwh,batches_done\\n' : '') + b.join('\\n') + '\\n';\nflow.set('lf', f);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 560,
+        "wires": [
+            [
+                "f1da89957f2cb437"
+            ]
+        ]
+    },
+    {
+        "id": "f1da89957f2cb437",
+        "type": "file",
+        "z": "e6d46a7a1745fd56",
+        "name": "raw log (append)",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 1290,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "2388bccc2c390215",
+        "type": "inject",
+        "z": "e6d46a7a1745fd56",
+        "name": "purge hourly (click = run now)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "12 * * * *",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 640,
+        "wires": [
+            [
+                "4cc4a4a895e53cb7"
+            ]
+        ]
+    },
+    {
+        "id": "4cc4a4a895e53cb7",
+        "type": "function",
+        "z": "e6d46a7a1745fd56",
+        "name": "PURGE",
+        "func": "// PURGE (hourly) - FIFO by space: delete the oldest day file while the log is over max_mb OR free flash is under min_free_mb\n// (today's file is never deleted). Prints LOW SPACE if it is still low afterwards.\nvar L = (flow.get('cfg') || {}).log;\nif (!L) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar mx = L.max_mb || 600, mf = L.min_free_mb || 0;   // missing setting = safe default\nvar free = \"$(df -k . | tail -1 | tr -s ' ' | cut -d' ' -f4)\";\nvar low = '[ ' + free + ' -lt ' + Math.round(mf * 1024) + ' ]';\nmsg.payload = 'cd ' + L.dir + ' || exit 0; ' +\n  (L.keep_days > 0 ? 'for f in $(find . -name \"raw-*.csv\" -mtime +' + L.keep_days + '); do rm -f \"$f\"; done; ' : '') +\n  'while ( [ $(du -sk . | cut -f1) -gt ' + Math.round(mx * 1024) + ' ] || ' + low + ' ) && [ $(ls raw-*.csv | wc -l) -gt 1 ]; do rm -f $(ls raw-*.csv | head -1); done; ' +\n  low + ' && echo \"LOW SPACE: free flash under ' + mf + ' MB, nothing more to delete\"; true';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 640,
+        "wires": [
+            [
+                "f9bbc52130542c10"
+            ]
+        ]
+    },
+    {
+        "id": "f9bbc52130542c10",
+        "type": "exec",
+        "z": "e6d46a7a1745fd56",
+        "command": "",
+        "addpay": "payload",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "20",
+        "winHide": false,
+        "oldrc": false,
+        "name": "run purge",
+        "x": 1260,
+        "y": 640,
+        "wires": [
+            [
+                "68725088f849c4ea"
+            ],
+            [
+                "68725088f849c4ea"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "68725088f849c4ea",
+        "type": "debug",
+        "z": "e6d46a7a1745fd56",
+        "name": "purge warnings / errors",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1490,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "2ed2651fa66a3a4a",
+        "type": "inject",
+        "z": "e6d46a7a1745fd56",
+        "name": "SHOW STATE",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 720,
+        "wires": [
+            [
+                "35b14250fb4e66c1"
+            ]
+        ]
+    },
+    {
+        "id": "35b14250fb4e66c1",
+        "type": "function",
+        "z": "e6d46a7a1745fd56",
+        "name": "STATE",
+        "func": "// STATE - show everything the flow knows (press SHOW STATE, read the debug sidebar)\nmsg.payload = {tick: flow.get('tick'), state: flow.get('S'), tags: flow.get('tags')};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 720,
+        "wires": [
+            [
+                "27a1667a5cd0a25a"
+            ]
+        ]
+    },
+    {
+        "id": "27a1667a5cd0a25a",
+        "type": "debug",
+        "z": "e6d46a7a1745fd56",
+        "name": "state",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1290,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "709d1ac119c2b95e",
+        "type": "inject",
+        "z": "4bb883acbc1ad430",
+        "name": "load config on deploy",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 60,
+        "wires": [
+            [
+                "34adfad6cd8e91ce"
+            ]
+        ]
+    },
+    {
+        "id": "34adfad6cd8e91ce",
+        "type": "function",
+        "z": "4bb883acbc1ad430",
+        "name": "CONFIG (edit me)",
+        "func": "// CONFIG - the only node you edit. After Deploy, click \"load config on deploy\".\nflow.set('cfg', {\n  furnace: 'F3', prefix: 'F3_',                       // prefix of every tag sent to FAQTIS\n  deployment_id: 'DP_SITE_001', gateway_id: 'GW_SITE_001_000001',\n  topic: 'HyperGrid/DP_SITE_001/GW_SITE_001_000001/data',\n\n  kw:  ['F3_M1_kW', 'F3_M2_kW'],                      // M300 point names, summed\n  kwh: ['F3_M1_kWh', 'F3_M2_kWh'],\n\n  poll_s: 1, stale_s: 10,                             // read every 1 s (must match the inject nodes), value older than 10 s = not used\n  send_every_s: 30, log_every_s: 10,                  // MQTT message every 30 s, CSV row every 10 s\n\n  on_kw: 50,                                          // machine_on column in the CSV when kW >= this\n  start_kw: 1000, start_s: 30,                        // heat starts: >= start_kw for start_s\n  end_kw: 100, end_hold_s: 60,                        // heat ends: < end_kw for end_hold_s\n  min_min: 30, min_kwh: 500,                          // ignore shorter / smaller runs\n  kwh_max_jump: 100,                                  // bigger kWh step in one poll = glitch, ignored\n\n  mqtt_on: true,                                     // MQTT state after every reboot / restart / full deploy: false while testing, true in production\n  log: {dir: '/usr/data/program/site_log', suffix: '-F3', max_mb: 600, min_free_mb: 500, keep_days: 0},   // oldest day deleted when the log is over max_mb OR free flash is under min_free_mb (keep_days 0 = no age limit)\n  queue: {dir: '/usr/data/program/site_queue', max_mb: 200},            // reserved for the later HTTP drain queue (not built yet)\n});\nglobal.set('site_log_dir', flow.get('cfg').log.dir);    // viewer and download tabs read this\nnode.status({fill: 'green', shape: 'dot', text: 'config loaded'});\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "2679ad5fbf289056",
+        "type": "inject",
+        "z": "4bb883acbc1ad430",
+        "name": "read points every 1 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 180,
+        "wires": [
+            [
+                "23c5ccba0102dec1",
+                "f4aa0d612547b101",
+                "16df271e392f445f",
+                "de2a0bd11d04b205"
+            ]
+        ]
+    },
+    {
+        "id": "23c5ccba0102dec1",
+        "type": "edge get node",
+        "z": "4bb883acbc1ad430",
+        "name": "F3_M1_kW",
+        "nodeid": "F3_M1_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 120,
+        "wires": [
+            [
+                "eb66e315d6cd39cf"
+            ]
+        ]
+    },
+    {
+        "id": "eb66e315d6cd39cf",
+        "type": "change",
+        "z": "4bb883acbc1ad430",
+        "name": "topic F3_M1_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F3_M1_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 120,
+        "wires": [
+            [
+                "68564ae055e0cd3b"
+            ]
+        ]
+    },
+    {
+        "id": "f4aa0d612547b101",
+        "type": "edge get node",
+        "z": "4bb883acbc1ad430",
+        "name": "F3_M2_kW",
+        "nodeid": "F3_M2_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 160,
+        "wires": [
+            [
+                "36970199b18ad9e0"
+            ]
+        ]
+    },
+    {
+        "id": "36970199b18ad9e0",
+        "type": "change",
+        "z": "4bb883acbc1ad430",
+        "name": "topic F3_M2_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F3_M2_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 160,
+        "wires": [
+            [
+                "68564ae055e0cd3b"
+            ]
+        ]
+    },
+    {
+        "id": "16df271e392f445f",
+        "type": "edge get node",
+        "z": "4bb883acbc1ad430",
+        "name": "F3_M1_kWh",
+        "nodeid": "F3_M1_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 200,
+        "wires": [
+            [
+                "0dea05ba46a3183f"
+            ]
+        ]
+    },
+    {
+        "id": "0dea05ba46a3183f",
+        "type": "change",
+        "z": "4bb883acbc1ad430",
+        "name": "topic F3_M1_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F3_M1_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 200,
+        "wires": [
+            [
+                "68564ae055e0cd3b"
+            ]
+        ]
+    },
+    {
+        "id": "de2a0bd11d04b205",
+        "type": "edge get node",
+        "z": "4bb883acbc1ad430",
+        "name": "F3_M2_kWh",
+        "nodeid": "F3_M2_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 240,
+        "wires": [
+            [
+                "b1130e6bd829b329"
+            ]
+        ]
+    },
+    {
+        "id": "b1130e6bd829b329",
+        "type": "change",
+        "z": "4bb883acbc1ad430",
+        "name": "topic F3_M2_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F3_M2_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 240,
+        "wires": [
+            [
+                "68564ae055e0cd3b"
+            ]
+        ]
+    },
+    {
+        "id": "84798ad92d1b6e85",
+        "type": "inject",
+        "z": "4bb883acbc1ad430",
+        "name": "tick every 1 s (after reads)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "11",
+        "topic": "__tick__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 360,
+        "wires": [
+            [
+                "68564ae055e0cd3b"
+            ]
+        ]
+    },
+    {
+        "id": "68564ae055e0cd3b",
+        "type": "function",
+        "z": "4bb883acbc1ad430",
+        "name": "CALC",
+        "func": "// CALC - edge get readings are stored; every 1 s tick does the maths\nvar c = flow.get('cfg');\nif (!c || !c.log_every_s) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar tags = flow.get('tags') || {}, tk = flow.get('tick') || 0;\n\nif (msg.topic !== '__tick__') {                       // a reading: keep it if it is a number\n  var x = Number(msg.payload);\n  if (msg.payload !== '' && msg.payload !== null && isFinite(x)) tags[msg.topic] = {v: x, tk: tk};\n  flow.set('tags', tags); return null;\n}\ntk++; flow.set('tick', tk);\nvar S = flow.get('S') || {k: {}, win: 0, run: false, sc: 0, low: 0, e: 0, pend: 0, done: 0, last: null};\nfunction get(n) { var t = tags[n]; return (t && tk - t.tk <= c.stale_s / c.poll_s) ? t.v : null; }\nfunction sum(list) { var s = 0; for (var i = 0; i < list.length; i++) { var v = get(list[i]); if (v === null) return null; s += v; } return s; }\n\n// kWh: energy added this tick = counter increase; a jump or a zero is ignored (counter just re-syncs)\nvar add = 0, kwh = 0, kwhOk = true;\nc.kwh.forEach(function (n) {\n  var r = get(n);\n  if (r === null || r <= 0) { kwhOk = false; return; }\n  var d = (S.k[n] === undefined) ? 0 : r - S.k[n];\n  if (d >= 0 && d <= c.kwh_max_jump) add += d;\n  S.k[n] = r; kwh += r;\n});\nS.win += add;\nvar kw = sum(c.kw), on = (kw !== null && kw >= c.on_kw);\n\n// heat (batch) detection\nvar N = c.start_s / c.poll_s, H = c.end_hold_s / c.poll_s;\nif (kw !== null) {\n  if (!S.run) {\n    if (kw >= c.start_kw) { S.e += add; S.sc++; if (S.sc >= N) { S.run = true; S.t0 = tk - S.sc + 1; S.sc = 0; S.low = 0; S.pk = kw; } }\n    else { S.sc = 0; S.e = 0; }\n  } else {\n    S.e += add;\n    if (kw > S.pk) S.pk = kw;\n    if (kw < c.end_kw) {\n      if (S.low === 0) { S.t1 = tk; S.eDrop = S.e; }          // moment the power dropped\n      S.low++;\n      if (S.low > H) {                                         // low long enough: heat is over\n        var dur = (S.t1 - S.t0) * c.poll_s / 60;\n        if (dur >= c.min_min && S.eDrop >= c.min_kwh) { S.done++; S.pend++; S.last = {kwh: S.eDrop, dur: dur, pk: S.pk}; }\n        S.run = false; S.e = 0; S.low = 0;\n      }\n    } else S.low = 0;\n  }\n}\nflow.set('S', S);\nnode.status({fill: kw === null ? 'red' : 'green', shape: 'dot',\n  text: (kw === null ? 'METERS OFFLINE' : Math.round(kw) + ' kW') + (S.run ? ' | HEAT' : '') + ' | done ' + S.done});\n\n// CSV row every log_every_s (gateway local time)\nvar row = null;\nif (tk % Math.round(c.log_every_s / c.poll_s) === 0) {\n  var t0 = new Date(), ts = new Date(t0.getTime() - t0.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');\n  var r1 = function (v) { return v === null ? '' : Math.round(v * 10) / 10; };\n  var g = function (n) { var v = get(n); return v === null ? '' : v; };\n  row = {payload: [ts, tk, r1(kw), g(c.kw[0]), g(c.kw[1]), g(c.kwh[0]), g(c.kwh[1]), '',\n                   on ? 1 : 0, S.run ? 1 : 0, Math.round(S.run ? S.e : 0), S.done].join(','), day: ts.slice(0, 10).replace(/-/g, '')};\n}\n\n// MQTT message every send_every_s\nvar out = null;\nif (tk % Math.round(c.send_every_s / c.poll_s) === 0) {\n  var p = c.prefix, data = {};\n  function put(k, v) { if (v !== null && isFinite(v)) data[p + k] = Math.round(v * 100) / 100; }\n  put('kW', kw);\n  if (kwhOk) { put('kWh', kwh); put('dkWh', S.win); }          // total and delta (energy of this window)\n  S.win = 0;\n  data[p + 'On'] = on ? 1 : 0;                                 // furnace on: kW >= on_kw (0 also when meters are offline)\n  data[p + 'Run'] = (kw !== null && S.run) ? 1 : 0;\n  data[p + 'Bn'] = S.pend;                                     // delta: heats finished since the last message that was sent\n  if (S.last) { put('LkWh', S.last.kwh); put('LMin', S.last.dur); }   // last finished heat (kWh, minutes)\n  out = {topic: c.topic, _bc: S.pend, payload: {deployment_id: c.deployment_id, gateway_id: c.gateway_id, data: data}};\n}\nreturn [out, row];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 880,
+        "y": 340,
+        "wires": [
+            [
+                "cc3d8c0e8fa3f72c",
+                "9a527502327e39ec"
+            ],
+            [
+                "7cbe18fd631ee36a"
+            ]
+        ]
+    },
+    {
+        "id": "9a527502327e39ec",
+        "type": "link out",
+        "z": "4bb883acbc1ad430",
+        "name": "to all-furnaces view (MQTT tab)",
+        "mode": "link",
+        "links": [
+            "0d3e5ba74657c199"
+        ],
+        "x": 1170,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "cc3d8c0e8fa3f72c",
+        "type": "function",
+        "z": "4bb883acbc1ad430",
+        "name": "GATE",
+        "func": "// GATE - blocks or passes the cloud send. After a restart it follows CONFIG mqtt_on; the buttons override until the next restart.\n// While MQTT is OFF the heat counter for the cloud (pend) is cleared, so switching MQTT on never sends old heats as one jump (they stay in the CSV).\nif (msg.topic === '__ctl__') { flow.set('mqtt', msg.payload === 'on'); }\nvar on = flow.get('mqtt');\nif (on === undefined) on = (flow.get('cfg') || {}).mqtt_on === true;\nnode.status({fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF'});\nvar S = flow.get('S');\nif (msg.topic === '__ctl__' || !on) { if (S) { S.pend = 0; flow.set('S', S); } return null; }\nS.pend = Math.max(0, S.pend - msg._bc); flow.set('S', S);   // heats sent, clear them\ndelete msg._bc;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 340,
+        "wires": [
+            [
+                "7aa5bff5748a23d7"
+            ]
+        ]
+    },
+    {
+        "id": "7aa5bff5748a23d7",
+        "type": "link out",
+        "z": "4bb883acbc1ad430",
+        "name": "to MQTT tab",
+        "mode": "link",
+        "links": [
+            "224b8264cfaf0688"
+        ],
+        "x": 1250,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "c80fabee8be3f677",
+        "type": "inject",
+        "z": "4bb883acbc1ad430",
+        "name": "MQTT ENABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "on",
+        "payloadType": "str",
+        "x": 880,
+        "y": 440,
+        "wires": [
+            [
+                "cc3d8c0e8fa3f72c"
+            ]
+        ]
+    },
+    {
+        "id": "03144d9943997d5c",
+        "type": "inject",
+        "z": "4bb883acbc1ad430",
+        "name": "MQTT DISABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "off",
+        "payloadType": "str",
+        "x": 880,
+        "y": 480,
+        "wires": [
+            [
+                "cc3d8c0e8fa3f72c"
+            ]
+        ]
+    },
+    {
+        "id": "7cbe18fd631ee36a",
+        "type": "function",
+        "z": "4bb883acbc1ad430",
+        "name": "LOG",
+        "func": "// LOG - collect 3 rows (30 s), then write them to the day file. File node Filename stays EMPTY.\nvar cf = flow.get('cfg');\nif (!cf || !cf.log) return null;                  // CALC already shows the 'click load config' warning\nvar b = flow.get('lb') || [];\nb.push(msg.payload);\nif (b.length < 3) { flow.set('lb', b); return null; }\nflow.set('lb', []);\nvar f = cf.log.dir + '/raw-' + msg.day + (cf.log.suffix || '') + '.csv';\nmsg.filename = f;\nmsg.payload = (flow.get('lf') !== f ? 'time,tk,kw_total,kw_m1,kw_m2,kwh_m1,kwh_m2,i_total,machine_on,batch_run,batch_kwh,batches_done\\n' : '') + b.join('\\n') + '\\n';\nflow.set('lf', f);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 560,
+        "wires": [
+            [
+                "23821fd1a1811231"
+            ]
+        ]
+    },
+    {
+        "id": "23821fd1a1811231",
+        "type": "file",
+        "z": "4bb883acbc1ad430",
+        "name": "raw log (append)",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 1290,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ed831a0da7b629e7",
+        "type": "inject",
+        "z": "4bb883acbc1ad430",
+        "name": "purge hourly (click = run now)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "22 * * * *",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 640,
+        "wires": [
+            [
+                "4361263161d0ce64"
+            ]
+        ]
+    },
+    {
+        "id": "4361263161d0ce64",
+        "type": "function",
+        "z": "4bb883acbc1ad430",
+        "name": "PURGE",
+        "func": "// PURGE (hourly) - FIFO by space: delete the oldest day file while the log is over max_mb OR free flash is under min_free_mb\n// (today's file is never deleted). Prints LOW SPACE if it is still low afterwards.\nvar L = (flow.get('cfg') || {}).log;\nif (!L) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar mx = L.max_mb || 600, mf = L.min_free_mb || 0;   // missing setting = safe default\nvar free = \"$(df -k . | tail -1 | tr -s ' ' | cut -d' ' -f4)\";\nvar low = '[ ' + free + ' -lt ' + Math.round(mf * 1024) + ' ]';\nmsg.payload = 'cd ' + L.dir + ' || exit 0; ' +\n  (L.keep_days > 0 ? 'for f in $(find . -name \"raw-*.csv\" -mtime +' + L.keep_days + '); do rm -f \"$f\"; done; ' : '') +\n  'while ( [ $(du -sk . | cut -f1) -gt ' + Math.round(mx * 1024) + ' ] || ' + low + ' ) && [ $(ls raw-*.csv | wc -l) -gt 1 ]; do rm -f $(ls raw-*.csv | head -1); done; ' +\n  low + ' && echo \"LOW SPACE: free flash under ' + mf + ' MB, nothing more to delete\"; true';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 640,
+        "wires": [
+            [
+                "4aa06a0cd7c5efa4"
+            ]
+        ]
+    },
+    {
+        "id": "4aa06a0cd7c5efa4",
+        "type": "exec",
+        "z": "4bb883acbc1ad430",
+        "command": "",
+        "addpay": "payload",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "20",
+        "winHide": false,
+        "oldrc": false,
+        "name": "run purge",
+        "x": 1260,
+        "y": 640,
+        "wires": [
+            [
+                "ab5772db6bdc0da9"
+            ],
+            [
+                "ab5772db6bdc0da9"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "ab5772db6bdc0da9",
+        "type": "debug",
+        "z": "4bb883acbc1ad430",
+        "name": "purge warnings / errors",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1490,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "0ee86f721a2cab7c",
+        "type": "inject",
+        "z": "4bb883acbc1ad430",
+        "name": "SHOW STATE",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 720,
+        "wires": [
+            [
+                "3709ccd61efebae2"
+            ]
+        ]
+    },
+    {
+        "id": "3709ccd61efebae2",
+        "type": "function",
+        "z": "4bb883acbc1ad430",
+        "name": "STATE",
+        "func": "// STATE - show everything the flow knows (press SHOW STATE, read the debug sidebar)\nmsg.payload = {tick: flow.get('tick'), state: flow.get('S'), tags: flow.get('tags')};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 720,
+        "wires": [
+            [
+                "a9d4187f5c08c742"
+            ]
+        ]
+    },
+    {
+        "id": "a9d4187f5c08c742",
+        "type": "debug",
+        "z": "4bb883acbc1ad430",
+        "name": "state",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1290,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "df80f4bcaa718fd6",
+        "type": "inject",
+        "z": "57cd120ce3086a68",
+        "name": "load config on deploy",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 60,
+        "wires": [
+            [
+                "ba0ac763741d8c88"
+            ]
+        ]
+    },
+    {
+        "id": "ba0ac763741d8c88",
+        "type": "function",
+        "z": "57cd120ce3086a68",
+        "name": "CONFIG (edit me)",
+        "func": "// CONFIG - the only node you edit. After Deploy, click \"load config on deploy\".\nflow.set('cfg', {\n  furnace: 'F4', prefix: 'F4_',                       // prefix of every tag sent to FAQTIS\n  deployment_id: 'DP_SITE_001', gateway_id: 'GW_SITE_001_000001',\n  topic: 'HyperGrid/DP_SITE_001/GW_SITE_001_000001/data',\n\n  kw:  ['F4_M1_kW', 'F4_M2_kW'],                      // M300 point names, summed\n  kwh: ['F4_M1_kWh', 'F4_M2_kWh'],\n\n  poll_s: 1, stale_s: 10,                             // read every 1 s (must match the inject nodes), value older than 10 s = not used\n  send_every_s: 30, log_every_s: 10,                  // MQTT message every 30 s, CSV row every 10 s\n\n  on_kw: 50,                                          // machine_on column in the CSV when kW >= this\n  start_kw: 1000, start_s: 30,                        // heat starts: >= start_kw for start_s\n  end_kw: 100, end_hold_s: 60,                        // heat ends: < end_kw for end_hold_s\n  min_min: 30, min_kwh: 500,                          // ignore shorter / smaller runs\n  kwh_max_jump: 100,                                  // bigger kWh step in one poll = glitch, ignored\n\n  mqtt_on: true,                                     // MQTT state after every reboot / restart / full deploy: false while testing, true in production\n  log: {dir: '/usr/data/program/site_log', suffix: '-F4', max_mb: 600, min_free_mb: 500, keep_days: 0},   // oldest day deleted when the log is over max_mb OR free flash is under min_free_mb (keep_days 0 = no age limit)\n  queue: {dir: '/usr/data/program/site_queue', max_mb: 200},            // reserved for the later HTTP drain queue (not built yet)\n});\nglobal.set('site_log_dir', flow.get('cfg').log.dir);    // viewer and download tabs read this\nnode.status({fill: 'green', shape: 'dot', text: 'config loaded'});\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "a3f624c47e177391",
+        "type": "inject",
+        "z": "57cd120ce3086a68",
+        "name": "read points every 1 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10.75",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 180,
+        "wires": [
+            [
+                "eb07f212017720fc",
+                "5222d203c1eac6fc",
+                "9915872820f3d6a3",
+                "3d7a2108d930154c"
+            ]
+        ]
+    },
+    {
+        "id": "eb07f212017720fc",
+        "type": "edge get node",
+        "z": "57cd120ce3086a68",
+        "name": "F4_M1_kW",
+        "nodeid": "F4_M1_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 120,
+        "wires": [
+            [
+                "25cf3fb018f847c4"
+            ]
+        ]
+    },
+    {
+        "id": "25cf3fb018f847c4",
+        "type": "change",
+        "z": "57cd120ce3086a68",
+        "name": "topic F4_M1_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F4_M1_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 120,
+        "wires": [
+            [
+                "7ab629b043061a30"
+            ]
+        ]
+    },
+    {
+        "id": "5222d203c1eac6fc",
+        "type": "edge get node",
+        "z": "57cd120ce3086a68",
+        "name": "F4_M2_kW",
+        "nodeid": "F4_M2_kW",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 160,
+        "wires": [
+            [
+                "8fd2d8e804c5cc9e"
+            ]
+        ]
+    },
+    {
+        "id": "8fd2d8e804c5cc9e",
+        "type": "change",
+        "z": "57cd120ce3086a68",
+        "name": "topic F4_M2_kW",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F4_M2_kW",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 160,
+        "wires": [
+            [
+                "7ab629b043061a30"
+            ]
+        ]
+    },
+    {
+        "id": "9915872820f3d6a3",
+        "type": "edge get node",
+        "z": "57cd120ce3086a68",
+        "name": "F4_M1_kWh",
+        "nodeid": "F4_M1_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 200,
+        "wires": [
+            [
+                "c23fe22923fdf7b6"
+            ]
+        ]
+    },
+    {
+        "id": "c23fe22923fdf7b6",
+        "type": "change",
+        "z": "57cd120ce3086a68",
+        "name": "topic F4_M1_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F4_M1_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 200,
+        "wires": [
+            [
+                "7ab629b043061a30"
+            ]
+        ]
+    },
+    {
+        "id": "3d7a2108d930154c",
+        "type": "edge get node",
+        "z": "57cd120ce3086a68",
+        "name": "F4_M2_kWh",
+        "nodeid": "F4_M2_kWh",
+        "datatype": "STRING",
+        "x": 380,
+        "y": 240,
+        "wires": [
+            [
+                "214c583c3a7eea7c"
+            ]
+        ]
+    },
+    {
+        "id": "214c583c3a7eea7c",
+        "type": "change",
+        "z": "57cd120ce3086a68",
+        "name": "topic F4_M2_kWh",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "F4_M2_kWh",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 620,
+        "y": 240,
+        "wires": [
+            [
+                "7ab629b043061a30"
+            ]
+        ]
+    },
+    {
+        "id": "cadb69c36dd43ffb",
+        "type": "inject",
+        "z": "57cd120ce3086a68",
+        "name": "tick every 1 s (after reads)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "11.25",
+        "topic": "__tick__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 360,
+        "wires": [
+            [
+                "7ab629b043061a30"
+            ]
+        ]
+    },
+    {
+        "id": "7ab629b043061a30",
+        "type": "function",
+        "z": "57cd120ce3086a68",
+        "name": "CALC",
+        "func": "// CALC - edge get readings are stored; every 1 s tick does the maths\nvar c = flow.get('cfg');\nif (!c || !c.log_every_s) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar tags = flow.get('tags') || {}, tk = flow.get('tick') || 0;\n\nif (msg.topic !== '__tick__') {                       // a reading: keep it if it is a number\n  var x = Number(msg.payload);\n  if (msg.payload !== '' && msg.payload !== null && isFinite(x)) tags[msg.topic] = {v: x, tk: tk};\n  flow.set('tags', tags); return null;\n}\ntk++; flow.set('tick', tk);\nvar S = flow.get('S') || {k: {}, win: 0, run: false, sc: 0, low: 0, e: 0, pend: 0, done: 0, last: null};\nfunction get(n) { var t = tags[n]; return (t && tk - t.tk <= c.stale_s / c.poll_s) ? t.v : null; }\nfunction sum(list) { var s = 0; for (var i = 0; i < list.length; i++) { var v = get(list[i]); if (v === null) return null; s += v; } return s; }\n\n// kWh: energy added this tick = counter increase; a jump or a zero is ignored (counter just re-syncs)\nvar add = 0, kwh = 0, kwhOk = true;\nc.kwh.forEach(function (n) {\n  var r = get(n);\n  if (r === null || r <= 0) { kwhOk = false; return; }\n  var d = (S.k[n] === undefined) ? 0 : r - S.k[n];\n  if (d >= 0 && d <= c.kwh_max_jump) add += d;\n  S.k[n] = r; kwh += r;\n});\nS.win += add;\nvar kw = sum(c.kw), on = (kw !== null && kw >= c.on_kw);\n\n// heat (batch) detection\nvar N = c.start_s / c.poll_s, H = c.end_hold_s / c.poll_s;\nif (kw !== null) {\n  if (!S.run) {\n    if (kw >= c.start_kw) { S.e += add; S.sc++; if (S.sc >= N) { S.run = true; S.t0 = tk - S.sc + 1; S.sc = 0; S.low = 0; S.pk = kw; } }\n    else { S.sc = 0; S.e = 0; }\n  } else {\n    S.e += add;\n    if (kw > S.pk) S.pk = kw;\n    if (kw < c.end_kw) {\n      if (S.low === 0) { S.t1 = tk; S.eDrop = S.e; }          // moment the power dropped\n      S.low++;\n      if (S.low > H) {                                         // low long enough: heat is over\n        var dur = (S.t1 - S.t0) * c.poll_s / 60;\n        if (dur >= c.min_min && S.eDrop >= c.min_kwh) { S.done++; S.pend++; S.last = {kwh: S.eDrop, dur: dur, pk: S.pk}; }\n        S.run = false; S.e = 0; S.low = 0;\n      }\n    } else S.low = 0;\n  }\n}\nflow.set('S', S);\nnode.status({fill: kw === null ? 'red' : 'green', shape: 'dot',\n  text: (kw === null ? 'METERS OFFLINE' : Math.round(kw) + ' kW') + (S.run ? ' | HEAT' : '') + ' | done ' + S.done});\n\n// CSV row every log_every_s (gateway local time)\nvar row = null;\nif (tk % Math.round(c.log_every_s / c.poll_s) === 0) {\n  var t0 = new Date(), ts = new Date(t0.getTime() - t0.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');\n  var r1 = function (v) { return v === null ? '' : Math.round(v * 10) / 10; };\n  var g = function (n) { var v = get(n); return v === null ? '' : v; };\n  row = {payload: [ts, tk, r1(kw), g(c.kw[0]), g(c.kw[1]), g(c.kwh[0]), g(c.kwh[1]), '',\n                   on ? 1 : 0, S.run ? 1 : 0, Math.round(S.run ? S.e : 0), S.done].join(','), day: ts.slice(0, 10).replace(/-/g, '')};\n}\n\n// MQTT message every send_every_s\nvar out = null;\nif (tk % Math.round(c.send_every_s / c.poll_s) === 0) {\n  var p = c.prefix, data = {};\n  function put(k, v) { if (v !== null && isFinite(v)) data[p + k] = Math.round(v * 100) / 100; }\n  put('kW', kw);\n  if (kwhOk) { put('kWh', kwh); put('dkWh', S.win); }          // total and delta (energy of this window)\n  S.win = 0;\n  data[p + 'On'] = on ? 1 : 0;                                 // furnace on: kW >= on_kw (0 also when meters are offline)\n  data[p + 'Run'] = (kw !== null && S.run) ? 1 : 0;\n  data[p + 'Bn'] = S.pend;                                     // delta: heats finished since the last message that was sent\n  if (S.last) { put('LkWh', S.last.kwh); put('LMin', S.last.dur); }   // last finished heat (kWh, minutes)\n  out = {topic: c.topic, _bc: S.pend, payload: {deployment_id: c.deployment_id, gateway_id: c.gateway_id, data: data}};\n}\nreturn [out, row];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 880,
+        "y": 340,
+        "wires": [
+            [
+                "c98a73d89721cf84",
+                "1b3134a5cc2a8273"
+            ],
+            [
+                "75b883c22bf9f1fe"
+            ]
+        ]
+    },
+    {
+        "id": "1b3134a5cc2a8273",
+        "type": "link out",
+        "z": "57cd120ce3086a68",
+        "name": "to all-furnaces view (MQTT tab)",
+        "mode": "link",
+        "links": [
+            "0d3e5ba74657c199"
+        ],
+        "x": 1170,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "c98a73d89721cf84",
+        "type": "function",
+        "z": "57cd120ce3086a68",
+        "name": "GATE",
+        "func": "// GATE - blocks or passes the cloud send. After a restart it follows CONFIG mqtt_on; the buttons override until the next restart.\n// While MQTT is OFF the heat counter for the cloud (pend) is cleared, so switching MQTT on never sends old heats as one jump (they stay in the CSV).\nif (msg.topic === '__ctl__') { flow.set('mqtt', msg.payload === 'on'); }\nvar on = flow.get('mqtt');\nif (on === undefined) on = (flow.get('cfg') || {}).mqtt_on === true;\nnode.status({fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF'});\nvar S = flow.get('S');\nif (msg.topic === '__ctl__' || !on) { if (S) { S.pend = 0; flow.set('S', S); } return null; }\nS.pend = Math.max(0, S.pend - msg._bc); flow.set('S', S);   // heats sent, clear them\ndelete msg._bc;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 340,
+        "wires": [
+            [
+                "866162be001613de"
+            ]
+        ]
+    },
+    {
+        "id": "866162be001613de",
+        "type": "link out",
+        "z": "57cd120ce3086a68",
+        "name": "to MQTT tab",
+        "mode": "link",
+        "links": [
+            "224b8264cfaf0688"
+        ],
+        "x": 1250,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "473080039ef71207",
+        "type": "inject",
+        "z": "57cd120ce3086a68",
+        "name": "MQTT ENABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "on",
+        "payloadType": "str",
+        "x": 880,
+        "y": 440,
+        "wires": [
+            [
+                "c98a73d89721cf84"
+            ]
+        ]
+    },
+    {
+        "id": "ea3ac6a425c7fc6f",
+        "type": "inject",
+        "z": "57cd120ce3086a68",
+        "name": "MQTT DISABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "__ctl__",
+        "payload": "off",
+        "payloadType": "str",
+        "x": 880,
+        "y": 480,
+        "wires": [
+            [
+                "c98a73d89721cf84"
+            ]
+        ]
+    },
+    {
+        "id": "75b883c22bf9f1fe",
+        "type": "function",
+        "z": "57cd120ce3086a68",
+        "name": "LOG",
+        "func": "// LOG - collect 3 rows (30 s), then write them to the day file. File node Filename stays EMPTY.\nvar cf = flow.get('cfg');\nif (!cf || !cf.log) return null;                  // CALC already shows the 'click load config' warning\nvar b = flow.get('lb') || [];\nb.push(msg.payload);\nif (b.length < 3) { flow.set('lb', b); return null; }\nflow.set('lb', []);\nvar f = cf.log.dir + '/raw-' + msg.day + (cf.log.suffix || '') + '.csv';\nmsg.filename = f;\nmsg.payload = (flow.get('lf') !== f ? 'time,tk,kw_total,kw_m1,kw_m2,kwh_m1,kwh_m2,i_total,machine_on,batch_run,batch_kwh,batches_done\\n' : '') + b.join('\\n') + '\\n';\nflow.set('lf', f);\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 560,
+        "wires": [
+            [
+                "654ec123934e8d73"
+            ]
+        ]
+    },
+    {
+        "id": "654ec123934e8d73",
+        "type": "file",
+        "z": "57cd120ce3086a68",
+        "name": "raw log (append)",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 1290,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "859fc19beb46273d",
+        "type": "inject",
+        "z": "57cd120ce3086a68",
+        "name": "purge hourly (click = run now)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "32 * * * *",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 640,
+        "wires": [
+            [
+                "4cd2eed1ce6cfbda"
+            ]
+        ]
+    },
+    {
+        "id": "4cd2eed1ce6cfbda",
+        "type": "function",
+        "z": "57cd120ce3086a68",
+        "name": "PURGE",
+        "func": "// PURGE (hourly) - FIFO by space: delete the oldest day file while the log is over max_mb OR free flash is under min_free_mb\n// (today's file is never deleted). Prints LOW SPACE if it is still low afterwards.\nvar L = (flow.get('cfg') || {}).log;\nif (!L) { node.status({fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"'}); return null; }\nvar mx = L.max_mb || 600, mf = L.min_free_mb || 0;   // missing setting = safe default\nvar free = \"$(df -k . | tail -1 | tr -s ' ' | cut -d' ' -f4)\";\nvar low = '[ ' + free + ' -lt ' + Math.round(mf * 1024) + ' ]';\nmsg.payload = 'cd ' + L.dir + ' || exit 0; ' +\n  (L.keep_days > 0 ? 'for f in $(find . -name \"raw-*.csv\" -mtime +' + L.keep_days + '); do rm -f \"$f\"; done; ' : '') +\n  'while ( [ $(du -sk . | cut -f1) -gt ' + Math.round(mx * 1024) + ' ] || ' + low + ' ) && [ $(ls raw-*.csv | wc -l) -gt 1 ]; do rm -f $(ls raw-*.csv | head -1); done; ' +\n  low + ' && echo \"LOW SPACE: free flash under ' + mf + ' MB, nothing more to delete\"; true';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 640,
+        "wires": [
+            [
+                "a387e138d1acb32d"
+            ]
+        ]
+    },
+    {
+        "id": "a387e138d1acb32d",
+        "type": "exec",
+        "z": "57cd120ce3086a68",
+        "command": "",
+        "addpay": "payload",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "20",
+        "winHide": false,
+        "oldrc": false,
+        "name": "run purge",
+        "x": 1260,
+        "y": 640,
+        "wires": [
+            [
+                "a28e7086ec7325ba"
+            ],
+            [
+                "a28e7086ec7325ba"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "a28e7086ec7325ba",
+        "type": "debug",
+        "z": "57cd120ce3086a68",
+        "name": "purge warnings / errors",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1490,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "6c37d869338004ee",
+        "type": "inject",
+        "z": "57cd120ce3086a68",
+        "name": "SHOW STATE",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 880,
+        "y": 720,
+        "wires": [
+            [
+                "c3ac2ff313fa1a3d"
+            ]
+        ]
+    },
+    {
+        "id": "c3ac2ff313fa1a3d",
+        "type": "function",
+        "z": "57cd120ce3086a68",
+        "name": "STATE",
+        "func": "// STATE - show everything the flow knows (press SHOW STATE, read the debug sidebar)\nmsg.payload = {tick: flow.get('tick'), state: flow.get('S'), tags: flow.get('tags')};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1090,
+        "y": 720,
+        "wires": [
+            [
+                "fc9193d993389d95"
+            ]
+        ]
+    },
+    {
+        "id": "fc9193d993389d95",
+        "type": "debug",
+        "z": "57cd120ce3086a68",
+        "name": "state",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1290,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "224b8264cfaf0688",
+        "type": "link in",
+        "z": "26ea326ceadd30e5",
+        "name": "from furnaces",
+        "links": [
+            "e7f6510d2d8dece3",
+            "54353e8ec48c64c9",
+            "7aa5bff5748a23d7",
+            "866162be001613de"
+        ],
+        "x": 155,
+        "y": 100,
+        "wires": [
+            [
+                "ab5d17b08b6618a4"
+            ]
+        ]
+    },
+    {
+        "id": "8cc6c9d6a9a181aa",
+        "type": "mqtt out",
+        "z": "26ea326ceadd30e5",
+        "name": "AWS Publish",
+        "topic": "HyperGrid/DP_SITE_001/GW_SITE_001_000001/data",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "5b7eaca0d322569b",
+        "x": 510,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "0d3e5ba74657c199",
+        "type": "link in",
+        "z": "26ea326ceadd30e5",
+        "name": "from furnaces (before gate)",
+        "links": [
+            "0eb52490aab57489",
+            "6b71d6bd4c94a938",
+            "9a527502327e39ec",
+            "1b3134a5cc2a8273"
+        ],
+        "x": 160,
+        "y": 240,
+        "wires": [
+            [
+                "8a2a3e63fc9b4e6d"
+            ]
+        ]
+    },
+    {
+        "id": "c469b4745f27dea5",
+        "type": "inject",
+        "z": "26ea326ceadd30e5",
+        "name": "every 30 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "20",
+        "topic": "__show__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 300,
+        "wires": [
+            [
+                "8a2a3e63fc9b4e6d"
+            ]
+        ]
+    },
+    {
+        "id": "8a2a3e63fc9b4e6d",
+        "type": "function",
+        "z": "26ea326ceadd30e5",
+        "name": "ALL FURNACES (display only)",
+        "func": "var S = flow.get('last') || {};\nif (msg.topic === '__show__') {\n  var now = Date.now(), all = {}, missing = [];\n  ['F1', 'F2', 'F3', 'F4'].forEach(function (f) {\n    var e = S[f];\n    if (e && now - e.t <= 75000) { Object.keys(e.d).forEach(function (k) { all[k] = e.d[k]; }); }\n    else missing.push(f);\n  });\n  node.status({fill: missing.length ? 'yellow' : 'green', shape: 'dot', text: missing.length ? 'no data: ' + missing.join(' ') : 'all 4 furnaces'});\n  return {payload: all, missing: missing};\n}\nvar d = msg.payload && msg.payload.data;\nif (!d) return null;\nvar k = Object.keys(d)[0];\nif (!k) return null;\nS[k.split('_')[0]] = {t: Date.now(), d: d};\nflow.set('last', S);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 260,
+        "wires": [
+            [
+                "37322a599bcc716f"
+            ]
+        ]
+    },
+    {
+        "id": "37322a599bcc716f",
+        "type": "debug",
+        "z": "26ea326ceadd30e5",
+        "name": "all furnaces",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 650,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "ab5d17b08b6618a4",
+        "type": "function",
+        "z": "26ea326ceadd30e5",
+        "name": "merge",
+        "func": "// MERGE - collects the furnace messages and sends ONE message every 30 s (deployment_id, gateway_id, data of all furnaces)\nvar A = flow.get('acc') || {n: 0, d: {}};\nif (msg.topic === '__send__') {\n  if (!A.n) return null;                                   // nothing new since the last send\n  flow.set('acc', {n: 0, d: {}});\n  node.status({fill: 'green', shape: 'dot', text: 'sent ' + Object.keys(A.d).length + ' keys'});\n    var ord = {}, ks = ['kW', 'kWh', 'dkWh', 'On', 'Run', 'Bn', 'LkWh', 'LMin'];\n  for (var f = 1; f <= 4; f++) ks.forEach(function (k) { var n = 'F' + f + '_' + k; if (A.d[n] !== undefined) ord[n] = A.d[n]; });\n  return {topic: A.topic, payload: {deployment_id: A.dep, gateway_id: A.gw, data: ord}};\n}\nvar p = msg.payload;\nif (!p || !p.data) return null;\nA.dep = p.deployment_id; A.gw = p.gateway_id; A.topic = msg.topic;\nObject.keys(p.data).forEach(function (k) {\n  var v = p.data[k];\n  if (/_(dkWh|Bn)$/.test(k) && A.d[k] !== undefined) A.d[k] = Math.round((A.d[k] + v) * 100) / 100;   // energy and heat count add up\n  else A.d[k] = v;                                         // everything else: newest value\n});\nA.n++;\nflow.set('acc', A);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 290,
+        "y": 100,
+        "wires": [
+            [
+                "8cc6c9d6a9a181aa",
+                "37322a599bcc716f"
+            ]
+        ]
+    },
+    {
+        "id": "121c6cd716798697",
+        "type": "inject",
+        "z": "26ea326ceadd30e5",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "25",
+        "topic": "__send__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 180,
+        "y": 160,
+        "wires": [
+            [
+                "ab5d17b08b6618a4"
+            ]
+        ]
+    },
+    {
+        "id": "dl_in",
+        "type": "http in",
+        "z": "dl_tab",
+        "name": "GET /frlog",
+        "url": "/frlog",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 60,
+        "wires": [
+            [
+                "dl_pick"
+            ]
+        ]
+    },
+    {
+        "id": "dl_pick",
+        "type": "function",
+        "z": "dl_tab",
+        "name": "pick file",
+        "func": "// pick file - folder comes from CONFIG (log.dir), nothing to edit here\nvar DIR = global.get('site_log_dir') || '/usr/data/program/site_log';\nfunction pad(n) { return (n < 10 ? '0' : '') + n; }\nvar d = new Date();\nmsg.gwToday = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());\nmsg.gwNow = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());\nvar q = (msg.req && msg.req.query) ? msg.req.query : {};\nvar day = q.day || msg.gwToday;\nvar fq = String(q.f || 'F1');\nvar sfx = /^F[2-4]$/.test(fq) ? '-' + fq : '';\nif (!/^\\d{8}$/.test(day)) { msg.statusCode = 400; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = 'Use ?day=YYYYMMDD'; return [null, msg]; }\nmsg.day = day;\nmsg.fname = 'raw-' + day + sfx + '.csv';\nmsg.filename = DIR + '/' + msg.fname;\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 60,
+        "wires": [
+            [
+                "dl_rd"
+            ],
+            [
+                "dl_out"
+            ]
+        ]
+    },
+    {
+        "id": "dl_rd",
+        "type": "file in",
+        "z": "dl_tab",
+        "name": "read log file",
+        "filename": "",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 490,
+        "y": 40,
+        "wires": [
+            [
+                "dl_hdr"
+            ]
+        ]
+    },
+    {
+        "id": "dl_hdr",
+        "type": "function",
+        "z": "dl_tab",
+        "name": "set download headers",
+        "func": "// set download headers\nif (msg.error || typeof msg.payload !== 'string') {\n  var why = msg.error ? (msg.error.message || JSON.stringify(msg.error)) : ('payload type = ' + typeof msg.payload);\n  msg.statusCode = 404;\n  msg.headers = {'Content-Type': 'text/plain', 'Cache-Control': 'no-store'};\n  msg.payload = 'No log file for ' + msg.day + '\\nGateway time now: ' + msg.gwNow + '\\nTried to read: ' + msg.filename + '\\nReason: ' + why;\n  return msg;\n}\nmsg.statusCode = 200;\nmsg.headers = {'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store',\n               'Content-Disposition': 'attachment; filename=\"' + msg.fname + '\"'};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 40,
+        "wires": [
+            [
+                "dl_out"
+            ]
+        ]
+    },
+    {
+        "id": "dl_out",
+        "type": "http response",
+        "z": "dl_tab",
+        "name": "reply",
+        "statusCode": "",
+        "headers": {},
+        "x": 900,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "dv_pin",
+        "type": "http in",
+        "z": "dv_tab",
+        "name": "GET /frview",
+        "url": "/frview",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 60,
+        "wires": [
+            [
+                "dv_page"
+            ]
+        ]
+    },
+    {
+        "id": "dv_page",
+        "type": "template",
+        "z": "dv_tab",
+        "name": "page html",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "html",
+        "syntax": "plain",
+        "template": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Furnace log</title>\n<style>\nbody{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f3f4f6;color:#111}\n.top{background:#1f2937;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}\n.top h1{font-size:17px;margin:0 10px 0 0}\n.top label{font-size:13px}\n.top input,.top select,.top button{font-size:13px;padding:3px 6px}\n#msg{font-size:12px;color:#fbbf24}\n.wrap{padding:12px 14px}\n.warn{color:#b91c1c}\n.fc{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}\n.fb{background:#fff;border-radius:6px;padding:8px 12px;min-width:250px;flex:1;box-shadow:0 1px 2px #0002;border-top:4px solid #999}\n.fb h3{margin:0 0 4px;font-size:15px}.fb .r{font-size:12px;color:#374151;margin:1px 0}.fb .big{font-size:22px;font-weight:bold}\n.gs label{display:inline-block;margin-right:14px;font-size:13px;font-weight:bold}\ncanvas{background:#fff;border-radius:6px;width:100%;height:230px;display:block;box-shadow:0 1px 2px #0002}\nh2{font-size:14px;margin:14px 0 6px}\ntable{border-collapse:collapse;width:100%;background:#fff;font-size:12px}\nth,td{border-bottom:1px solid #e5e7eb;padding:3px 6px;text-align:right;white-space:nowrap}\nth{position:sticky;top:0;background:#e5e7eb}\ntd:first-child,th:first-child{text-align:left}\ntr.tap td{background:#fee2e2}\ntr.off td{color:#9ca3af}\ntr.bypass td{background:#ecfdf5}\n#ev td,#ev th{text-align:left}\n.ok{color:#047857;font-weight:bold}.bad{color:#b91c1c;font-weight:bold}\n.tw{max-height:430px;overflow:auto;border-radius:6px;box-shadow:0 1px 2px #0002}\n.leg{font-size:11px;color:#6b7280;margin-top:4px}\n.pg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0;font-size:13px}\n.pg button,.pg select,.pg input{font-size:13px;padding:3px 8px}\n#ev tr.pick{cursor:pointer}#ev tr.pick:hover td{background:#eef2ff}\n.why{white-space:normal!important;min-width:260px}\n</style></head><body>\n<div class=\"top\">\n<h1 id=\"ttl\">Furnace log</h1>\n<label>Day <input type=\"date\" id=\"day\"></label>\n<label>Show <select id=\"tail\">\n<option value=\"360\">last 1 h</option><option value=\"1080\" selected>last 3 h</option>\n<option value=\"2160\">last 6 h</option><option value=\"4320\">last 12 h</option><option value=\"0\">whole day</option></select></label>\n<label>Furnace <select id=\"rowf\"></select></label>\n<label><input type=\"checkbox\" id=\"auto\" checked> auto refresh 30 s</label>\n<button id=\"go\">Refresh</button>\n<button id=\"dlsel\">Download CSV: selected furnace</button>\n<button id=\"dlall\">Download CSV: all furnaces</button>\n<span id=\"msg\"></span>\n</div>\n<div class=\"wrap\">\n<div class=\"fc\" id=\"fc\"></div>\n<div class=\"gs\" id=\"gs\"></div>\n<canvas id=\"cv\" width=\"1200\" height=\"230\"></canvas>\n<div class=\"leg\">Graph = kW total of the furnaces ticked above. Taps and rows below follow the Furnace box at the top. Downloads use the Day and Show window selected at the top.</div>\n<h2 id=\"eh\">Taps found in this window (newest first)</h2>\n<div class=\"leg\">Click a line to jump the log rows below to that time. The \"why\" text is worked out by this page from the log rows and the rule values in CFG; the flow itself does not log a reason.</div>\n<table id=\"ev\"><thead><tr><th>Furnace</th><th>Power off</th><th>Length</th><th>kW before</th><th>kW lowest</th><th>kW after</th><th>Batch at drop</th><th>Batch min</th><th>Batch kWh at drop</th><th>Batch counted?</th><th>Why (by the rule)</th></tr></thead><tbody></tbody></table>\n<h2 id=\"th\">Log rows (newest first)</h2>\n<div class=\"pg\"><button id=\"pnew\">&#9664;&#9664; Newest</button><button id=\"pnr\">&#9664; Newer</button><button id=\"pol\">Older &#9654;</button><label>Rows per page <select id=\"psz\"><option>50</option><option selected>100</option><option>200</option><option>400</option><option>1000</option></select></label><label>Jump to time <input id=\"pjt\" size=\"5\" placeholder=\"HH:MM\"></label><button id=\"pgo\">Go</button><span id=\"pinfo\"></span></div>\n<div class=\"tw\"><table id=\"tb\"><thead><tr>\n<th>time</th><th>furnace</th><th>kW total</th><th>kW M1</th><th>kW M2</th><th>kWh M1</th><th>kWh M2</th><th>on</th><th>batch run</th><th>batch kWh</th><th>batches done</th>\n</tr></thead><tbody></tbody></table></div>\n<div class=\"leg\" id=\"lgd\"></div>\n</div>\n<script>\n// ===== machine settings: the only part to edit when this page is used for another gateway =====\nvar CFG={\n  title:'Furnace log',\n  machines:['F1','F2','F3','F4'],\n  colors:['#2563eb','#d97706','#059669','#7c3aed'],\n  logUrl:'/frlog', dataUrl:'/frdata',      // same paths as the two HTTP IN nodes\n  tap_kw:100, bypass_kw:4400, y_max:5000, hold_s:120,\n  end_hold_s:60, min_min:30, min_kwh:500       // same as end_hold_s / min_min / min_kwh in the furnace CONFIG nodes (used only to explain why a batch was not counted)\n};\n// ================================================================================================\nvar FS=CFG.machines,COL={},D={},GS={},TAPS=[],PG=null,ANCH=null,HDR='time,tk,kw_total,kw_m1,kw_m2,kwh_m1,kwh_m2,i_total,machine_on,batch_run,batch_kwh,batches_done';\nFS.forEach(function(F,i){COL[F]=CFG.colors[i%CFG.colors.length];GS[F]=true;});\nfunction $(id){return document.getElementById(id);}\nfunction pad(n){return (n<10?'0':'')+n;}\nfunction todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}\nfunction num(s){if(s===''||s===undefined)return null;var v=Number(s);return isFinite(v)?v:null;}\nfunction tms(s){var p=s.split(/[- :]/);return new Date(+p[0],+p[1]-1,+p[2],+p[3],+p[4],+p[5]).getTime();}\nfunction fmt(v,d){return v===null?'':(d?v.toFixed(d):String(Math.round(v)));}\nfunction sel(){return $('rowf').value;}\nfunction parse(text){\n  var lines=text.split('\\n'),rows=[],raw=[],i,f;\n  for(i=0;i<lines.length;i++){\n    var ln=lines[i];\n    if(!ln||ln.indexOf('time')===0)continue;\n    f=ln.split(',');\n    if(f.length<12)continue;\n    raw.push(ln);\n    rows.push({s:f[0],t:tms(f[0]),kw:num(f[2]),m1:num(f[3]),m2:num(f[4]),k1:num(f[5]),k2:num(f[6]),on:num(f[8]),run:num(f[9]),bk:num(f[10]),done:num(f[11])});\n  }\n  return {rows:rows,raw:raw};\n}\nfunction taps(rows){\n  var out=[],s=-1,i;\n  for(i=0;i<=rows.length;i++){\n    var low=(i<rows.length&&rows[i].kw!==null&&rows[i].kw<CFG.tap_kw);\n    if(low&&s<0)s=i;\n    if(!low&&s>=0){\n      var a=rows[s],b=rows[i-1],len=(b.t-a.t)/1000+10,counted=false,j;\n      var d0=(s>0)?rows[s-1].done:a.done;\n      for(j=s;j<rows.length&&rows[j].t<=b.t+CFG.hold_s*1000;j++){if(rows[j].done>d0){counted=true;break;}}\n      var pr=(s>0)?rows[s-1]:null,runB=pr?pr.run:a.run,bk=pr?pr.bk:a.bk;\n      var lo=1e15,ended=false;\n      for(j=s;j<i;j++){if(rows[j].kw<lo)lo=rows[j].kw;}\n      for(j=s;j<rows.length&&rows[j].t<=b.t+CFG.hold_s*1000;j++){if(rows[j].run===0&&runB===1){ended=true;break;}}\n      var mins=null,st=-1;\n      if(runB===1){for(j=s-1;j>=0&&rows[j].run===1;j--);st=j+1;if(j>=0)mins=(a.t-rows[st].t)/60000;}\n      out.push({s:a.s,i:s,len:len,counted:counted,bk:bk,partial:(s===0||i===rows.length),\n        before:pr?pr.kw:null,low:lo,after:(i<rows.length?rows[i].kw:null),runB:runB,mins:mins,ended:ended,\n        why:why(counted,len,runB,ended,bk,mins)});\n      s=-1;\n    }\n  }\n  return out;\n}\nfunction why(counted,len,runB,ended,bk,mins){\n  if(counted)return 'batch ended and was counted';\n  if(runB!==1)return 'no batch was running at the drop (nothing to count)';\n  if(len<=CFG.end_hold_s)return 'dip of '+Math.round(len)+' s is not longer than '+CFG.end_hold_s+' s - batch keeps running';\n  if(!ended)return 'power was low longer than '+CFG.end_hold_s+' s but the batch did not end in the log (check - or log window cut)';\n  if(bk!==null&&bk<CFG.min_kwh)return 'batch ended but only '+Math.round(bk)+' kWh (needs '+CFG.min_kwh+')';\n  if(mins!==null&&mins<CFG.min_min)return 'batch ended but only '+Math.round(mins)+' min (needs '+CFG.min_min+')';\n  return 'batch ended, not counted - kWh and minutes look enough, check the flow';\n}\nfunction boxes(){\n  var h='',k,today=($('day').value===todayStr());\n  for(k=0;k<FS.length;k++){\n    var F=FS[k],d=D[F],r=d&&d.rows.length?d.rows[d.rows.length-1]:null;\n    if(!r){h+='<div class=\"fb\" style=\"border-top-color:'+COL[F]+'\"><h3>'+F+'</h3><div class=\"r\">'+(d&&d.err?d.err:'no log rows')+'</div></div>';continue;}\n    var age=(Date.now()-r.t)/60000,stale=(age>5&&today),off=(r.kw===null);\n    h+='<div class=\"fb\" style=\"border-top-color:'+COL[F]+'\"><h3>'+F+' <span class=\"'+(stale||off?'bad':(r.on?'ok':''))+'\">'+(off?'METERS OFFLINE':(r.on?'ON':'off'))+'</span></h3>'+\n      '<div class=\"big\">'+(off?'-':fmt(r.kw))+' kW</div>'+\n      '<div class=\"r\">batch: <b>'+(r.run?'RUNNING':'idle')+'</b> | batch kWh '+fmt(r.bk)+' | done '+fmt(r.done)+'</div>'+\n      '<div class=\"r '+(stale?'warn':'')+'\">last row '+r.s.substr(11)+(stale?' (old!)':'')+' | '+d.rows.length+' rows</div></div>';\n  }\n  $('fc').innerHTML=h;\n}\nfunction chart(){\n  var cv=$('cv'),w=cv.clientWidth||1200,h=230;cv.width=w;cv.height=h;\n  var g=cv.getContext('2d');g.clearRect(0,0,w,h);\n  var t0=1e15,t1=0,k,i;\n  for(k=0;k<FS.length;k++){var d=D[FS[k]];if(GS[FS[k]]&&d&&d.rows.length>1){t0=Math.min(t0,d.rows[0].t);t1=Math.max(t1,d.rows[d.rows.length-1].t);}}\n  if(t1<=t0){g.fillStyle='#6b7280';g.font='13px Arial';g.fillText('nothing to show (tick a furnace above)',60,40);return;}\n  var L=46,R=8,T=8,B=22,ymax=CFG.y_max;\n  function X(t){return L+(t-t0)/(t1-t0||1)*(w-L-R);}\n  function Y(v){return T+(1-v/ymax)*(h-T-B);}\n  g.strokeStyle='#e5e7eb';g.fillStyle='#6b7280';g.font='11px Arial';g.lineWidth=1;\n  for(i=0;i<=5;i++){var y=Y(i*ymax/5);g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke();g.fillText(String(Math.round(i*ymax/5)),4,y+4);}\n  for(i=0;i<=6;i++){var tt=t0+(t1-t0)*i/6,dd=new Date(tt);g.fillText(pad(dd.getHours())+':'+pad(dd.getMinutes()),X(tt)-14,h-6);}\n  for(k=0;k<FS.length;k++){\n    var d2=D[FS[k]];if(!d2||!GS[FS[k]])continue;var rows=d2.rows;\n    g.strokeStyle=COL[FS[k]];g.lineWidth=1.3;g.beginPath();var pen=false;\n    for(i=0;i<rows.length;i++){\n      if(rows[i].kw===null){pen=false;continue;}\n      var gap=(i>0&&rows[i].t-rows[i-1].t>60000),px=X(rows[i].t),py=Y(Math.min(rows[i].kw,ymax));\n      if(!pen||gap)g.moveTo(px,py);else g.lineTo(px,py);pen=true;\n    }\n    g.stroke();\n  }\n}\nfunction events(){\n  var all=[],k,i,s=sel();\n  for(k=0;k<FS.length;k++){if(s!=='ALL'&&s!==FS[k])continue;var d=D[FS[k]];if(!d)continue;var e=taps(d.rows);for(i=0;i<e.length;i++){e[i].f=FS[k];all.push(e[i]);}}\n  all.sort(function(a,b){return a.s<b.s?1:(a.s>b.s?-1:0);});\n  TAPS=all;var h='';\n  for(i=0;i<all.length;i++){var x=all[i];\n    h+='<tr class=\"pick\" data-n=\"'+i+'\"><td style=\"color:'+COL[x.f]+';font-weight:bold\">'+x.f+'</td><td>'+x.s+(x.partial?' (cut at window edge)':'')+'</td><td>'+Math.round(x.len)+' s</td>'+\n      '<td>'+fmt(x.before)+'</td><td>'+fmt(x.low)+'</td><td>'+fmt(x.after)+'</td><td>'+(x.runB===1?'RUNNING':'idle')+'</td><td>'+(x.mins===null?'':Math.round(x.mins))+'</td><td>'+fmt(x.bk)+'</td>'+\n      '<td class=\"'+(x.counted?'ok':'bad')+'\">'+(x.counted?'YES':'NO')+'</td><td class=\"why\">'+x.why+'</td></tr>';\n  }\n  $('ev').getElementsByTagName('tbody')[0].innerHTML=h||'<tr><td colspan=\"11\">no tap in this window</td></tr>';\n  $('eh').textContent='Taps found in this window - '+(s==='ALL'?'all furnaces':s)+' (newest first)';\n}\nfunction jumpTap(n){\n  var x=TAPS[n];if(!x)return;\n  $('rowf').value=x.f;var d=D[x.f],k=Math.min(d.rows.length-1,x.i+12);\n  ANCH=d.rows[k].s;events();table();$('th').scrollIntoView();\n}\nfunction table(){\n  var s=sel(),all=[],k,i,h='',max=+$('psz').value;\n  for(k=0;k<FS.length;k++){if(s!=='ALL'&&s!==FS[k])continue;var d=D[FS[k]];if(!d)continue;for(i=0;i<d.rows.length;i++){var r=d.rows[i];r.f=FS[k];all.push(r);}}\n  all.sort(function(a,b){return b.t-a.t;});\n  var st=0;\n  if(ANCH!==null){for(st=0;st<all.length&&all[st].s>ANCH;st++);if(st>=all.length)st=Math.max(0,all.length-max);}\n  PG={st:st,n:all.length,max:max,all:all};\n  for(i=st;i<all.length&&i<st+max;i++){\n    var r2=all[i],cls=(r2.kw!==null&&r2.kw<CFG.tap_kw)?'tap':(r2.kw!==null&&r2.kw>CFG.bypass_kw)?'bypass':(!r2.run?'off':'');\n    h+='<tr class=\"'+cls+'\"><td>'+r2.s+'</td><td style=\"color:'+COL[r2.f]+';font-weight:bold\">'+r2.f+'</td><td>'+fmt(r2.kw,1)+'</td><td>'+fmt(r2.m1,1)+'</td><td>'+fmt(r2.m2,1)+'</td><td>'+fmt(r2.k1)+'</td><td>'+fmt(r2.k2)+\n      '</td><td>'+fmt(r2.on)+'</td><td>'+fmt(r2.run)+'</td><td>'+fmt(r2.bk)+'</td><td>'+fmt(r2.done)+'</td></tr>';\n  }\n  $('tb').getElementsByTagName('tbody')[0].innerHTML=h;\n  var last=Math.min(all.length,st+max);\n  $('th').textContent='Log rows - '+(s==='ALL'?'all furnaces':s)+' (newest first)';\n  $('pinfo').textContent=all.length?('rows '+(st+1)+' to '+last+' of '+all.length+(ANCH===null?'  (following newest)':'')):'no rows';\n  $('tb').parentNode.scrollTop=0;\n}\nfunction page(dir){\n  if(!PG)return;var n;\n  if(dir===0)n=0;else n=PG.st+dir*PG.max;\n  if(n<0)n=0;if(n>=PG.n)n=Math.max(0,PG.n-PG.max);\n  ANCH=(n===0)?null:PG.all[n].s;table();\n}\nfunction jumpTime(){\n  var v=$('pjt').value.trim(),m=/^(\\d{1,2}):(\\d{2})$/.exec(v);\n  if(!m||!PG){$('msg').textContent='type time as HH:MM';return;}\n  ANCH=$('day').value+' '+pad(+m[1])+':'+m[2]+':59';table();\n}\nfunction draw(){boxes();chart();events();table();}\nfunction load(){\n  var day=$('day').value.replace(/-/g,''),tail=$('tail').value,pend=FS.length;\n  $('msg').textContent='loading...';\n  FS.forEach(function(F){\n    var x=new XMLHttpRequest();\n    x.open('GET',CFG.dataUrl+'?f='+F+'&day='+day+'&tail='+tail+'&x='+Date.now());\n    x.onload=function(){\n      if(x.status===200)D[F]=parse(x.responseText);\n      else D[F]={rows:[],raw:[],err:'no log file for this day'};\n      done();\n    };\n    x.onerror=function(){D[F]={rows:[],raw:[],err:'cannot reach gateway'};done();};\n    x.send();\n  });\n  function done(){pend--;if(pend===0){$('msg').textContent='updated '+new Date().toLocaleTimeString();draw();}}\n}\nfunction save(name,text){\n  var a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/csv'}));\n  a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);\n  setTimeout(function(){URL.revokeObjectURL(u);},2000);\n}\nfunction download(which){\n  var day=$('day').value.replace(/-/g,''),win=$('tail').options[$('tail').selectedIndex].text.replace(/\\s+/g,''),k,i,out=[],n=0;\n  var list=(which==='ALL')?FS:[which];\n  for(k=0;k<list.length;k++){var d=D[list[k]];if(!d)continue;for(i=0;i<d.raw.length;i++){out.push(list[k]+','+d.raw[i]);n++;}}\n  if(!n){$('msg').textContent='nothing to download for this selection';return;}\n  out.sort();   // grouped by furnace, then by time (fixed time format, so a plain sort is correct)\n  save((which==='ALL'?'ALL':which)+'_'+day+'_'+win+'.csv','furnace,'+HDR+'\\n'+out.join('\\n')+'\\n');\n}\n// start-up\n$('ttl').textContent=CFG.title;document.title=CFG.title;\nvar o='<option value=\"ALL\">All furnaces</option>',g='Show on graph: ';\nFS.forEach(function(F){o+='<option>'+F+'</option>';g+='<label style=\"color:'+COL[F]+'\"><input type=\"checkbox\" data-f=\"'+F+'\" checked> '+F+'</label>';});\n$('rowf').innerHTML=o;$('gs').innerHTML=g;\nvar cbs=document.querySelectorAll('#gs input');\nfor(var q=0;q<cbs.length;q++)cbs[q].onchange=function(){GS[this.getAttribute('data-f')]=this.checked;chart();};\n$('lgd').textContent='Red row = below '+CFG.tap_kw+' kW. Light green row = above '+CFG.bypass_kw+' kW (bypass). Grey text = batch not running.';\n$('day').value=todayStr();\nvar mm=/[?&]f=([A-Za-z0-9]+)/.exec(location.search);if(mm&&FS.indexOf(mm[1])>=0)$('rowf').value=mm[1];\n$('go').onclick=load;$('day').onchange=load;$('tail').onchange=load;$('rowf').onchange=function(){ANCH=null;events();table();};\n$('psz').onchange=table;$('pnew').onclick=function(){page(0);};$('pnr').onclick=function(){page(-1);};$('pol').onclick=function(){page(1);};$('pgo').onclick=jumpTime;\n$('pjt').onkeydown=function(e){if(e.key==='Enter')jumpTime();};\n$('ev').onclick=function(e){var t=e.target;while(t&&t.tagName!=='TR')t=t.parentNode;if(t&&t.getAttribute&&t.getAttribute('data-n')!==null)jumpTap(+t.getAttribute('data-n'));};\n$('dlsel').onclick=function(){download(sel());};$('dlall').onclick=function(){download('ALL');};\nsetInterval(function(){if($('auto').checked)load();},30000);\nwindow.onresize=chart;\nload();\n</script></body></html>",
+        "output": "str",
+        "x": 330,
+        "y": 60,
+        "wires": [
+            [
+                "dv_pout"
+            ]
+        ]
+    },
+    {
+        "id": "dv_pout",
+        "type": "http response",
+        "z": "dv_tab",
+        "name": "page reply",
+        "statusCode": "",
+        "headers": {
+            "Cache-Control": "no-store"
+        },
+        "x": 520,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "dv_in",
+        "type": "http in",
+        "z": "dv_tab",
+        "name": "GET /frdata",
+        "url": "/frdata",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 160,
+        "wires": [
+            [
+                "dv_pick"
+            ]
+        ]
+    },
+    {
+        "id": "dv_pick",
+        "type": "function",
+        "z": "dv_tab",
+        "name": "pick file",
+        "func": "// pick file - folder comes from CONFIG (log.dir), nothing to edit here\nvar DIR = global.get('site_log_dir') || '/usr/data/program/site_log';\nfunction pad(n) { return (n < 10 ? '0' : '') + n; }\nvar d = new Date();\nmsg.gwToday = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());\nmsg.gwNow = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());\nvar q = (msg.req && msg.req.query) ? msg.req.query : {};\nvar day = q.day || msg.gwToday;\nvar fq = String(q.f || 'F1');\nvar sfx = /^F[2-4]$/.test(fq) ? '-' + fq : '';\nif (!/^\\d{8}$/.test(day)) { msg.statusCode = 400; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = 'Use ?day=YYYYMMDD'; return [null, msg]; }\nvar tail = parseInt(q.tail, 10);\nif (!isFinite(tail) || tail < 0) tail = 1080;\nif (tail > 20000) tail = 20000;\nmsg.day = day;\nmsg.tail = tail;\nmsg.fname = 'raw-' + day + sfx + '.csv';\nmsg.filename = DIR + '/' + msg.fname;\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 160,
+        "wires": [
+            [
+                "dv_rd"
+            ],
+            [
+                "dv_out"
+            ]
+        ]
+    },
+    {
+        "id": "dv_rd",
+        "type": "file in",
+        "z": "dv_tab",
+        "name": "read log file",
+        "filename": "",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 490,
+        "y": 140,
+        "wires": [
+            [
+                "dv_trim"
+            ]
+        ]
+    },
+    {
+        "id": "dv_trim",
+        "type": "function",
+        "z": "dv_tab",
+        "name": "trim to last N rows",
+        "func": "// trim - keep header-free data lines, last N only\nif (msg.error || typeof msg.payload !== 'string') {\n  var why = msg.error ? (msg.error.message || JSON.stringify(msg.error)) : ('payload type = ' + typeof msg.payload);\n  msg.statusCode = 404;\n  msg.headers = {'Content-Type': 'text/plain', 'Cache-Control': 'no-store'};\n  msg.payload = 'No log file for ' + msg.day + '\\nGateway time now: ' + msg.gwNow + '\\nTried to read: ' + msg.filename + '\\nReason: ' + why;\n  return msg;\n}\nvar lines = msg.payload.split('\\n'), data = [];\nfor (var i = 0; i < lines.length; i++) {\n  var l = lines[i];\n  if (l && l.indexOf('time') !== 0) data.push(l);\n}\nif (msg.tail > 0 && data.length > msg.tail) data = data.slice(data.length - msg.tail);\nmsg.statusCode = 200;\nmsg.headers = {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'};\nmsg.payload = data.join('\\n');\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 140,
+        "wires": [
+            [
+                "dv_out"
+            ]
+        ]
+    },
+    {
+        "id": "dv_out",
+        "type": "http response",
+        "z": "dv_tab",
+        "name": "data reply",
+        "statusCode": "",
+        "headers": {},
+        "x": 900,
+        "y": 160,
+        "wires": []
+    }
+]

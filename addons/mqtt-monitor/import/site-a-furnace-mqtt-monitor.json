@@ -1,0 +1,469 @@
+[
+ {
+  "id": "mon_cmt",
+  "type": "comment",
+  "z": "26ea326ceadd30e5",
+  "name": "MQTT MONITOR (watch only, sends nothing). Edit only CONFIG (mqtt monitor). Page: /frmqtt",
+  "info": "",
+  "x": 380,
+  "y": 420,
+  "wires": []
+ },
+ {
+  "id": "mon_iCfg",
+  "type": "inject",
+  "z": "26ea326ceadd30e5",
+  "name": "load monitor config",
+  "props": [],
+  "repeat": "",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "1",
+  "topic": "",
+  "x": 150,
+  "y": 470,
+  "wires": [
+   [
+    "mon_fCfg"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fCfg",
+  "type": "function",
+  "z": "26ea326ceadd30e5",
+  "name": "CONFIG (mqtt monitor)",
+  "func": "// ===== MQTT MONITOR CONFIG: the only node you edit per gateway =====\n// Watch only: it never sends, resends or changes anything. Your AWS Publish node stays the only sender.\nvar MON = {\n  name: 'FR',                              // short site name for file names\n  dir: '/usr/data/program/site_queue/',      // persistent flash folder for the journal (not /tmp, not the raw log folder)\n  ack_wait_s: 60,       // no broker ack within this time = NOACK (lost or never sent)\n  keep_days: 30,        // journal files older than this are deleted (checked every hour)\n  max_mb: 200,          // and the oldest days are deleted while the folder is over this size (today's file is kept)\n  tz_min: 330           // IST, only used to name the daily file\n};\nflow.set('MON', MON);\nnode.status({fill:'blue', shape:'dot', text:'config loaded ' + MON.name});\nreturn {topic:'__mon_start__', filename: MON.dir + 'mqtt-' + MON.name + '-seq.txt'};\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 370,
+  "y": 470,
+  "wires": [
+   [
+    "mon_fin"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fin",
+  "type": "file in",
+  "z": "26ea326ceadd30e5",
+  "name": "read last seq",
+  "filename": "",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": false,
+  "encoding": "none",
+  "allProps": false,
+  "x": 570,
+  "y": 470,
+  "wires": [
+   [
+    "mon_fM"
+   ]
+  ]
+ },
+ {
+  "id": "mon_cFin",
+  "type": "catch",
+  "z": "26ea326ceadd30e5",
+  "name": "no seq file yet",
+  "scope": [
+   "mon_fin"
+  ],
+  "uncaught": false,
+  "x": 580,
+  "y": 510,
+  "wires": [
+   [
+    "mon_fM"
+   ]
+  ]
+ },
+ {
+  "id": "mon_cDbg",
+  "type": "complete",
+  "z": "26ea326ceadd30e5",
+  "name": "copy of each message (via 'all furnaces' debug)",
+  "scope": [
+   "37322a599bcc716f"
+  ],
+  "uncaught": false,
+  "x": 240,
+  "y": 560,
+  "wires": [
+   [
+    "mon_fM"
+   ]
+  ]
+ },
+ {
+  "id": "mon_cOut",
+  "type": "complete",
+  "z": "26ea326ceadd30e5",
+  "name": "AWS ack (QoS 1)",
+  "scope": [
+   "8cc6c9d6a9a181aa"
+  ],
+  "uncaught": false,
+  "x": 160,
+  "y": 600,
+  "wires": [
+   [
+    "mon_sAck"
+   ]
+  ]
+ },
+ {
+  "id": "mon_sAck",
+  "type": "change",
+  "z": "26ea326ceadd30e5",
+  "name": "mark ack",
+  "rules": [
+   {
+    "t": "set",
+    "p": "mon_from",
+    "pt": "msg",
+    "to": "complete",
+    "tot": "str"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 360,
+  "y": 600,
+  "wires": [
+   [
+    "mon_fM"
+   ]
+  ]
+ },
+ {
+  "id": "mon_kOut",
+  "type": "catch",
+  "z": "26ea326ceadd30e5",
+  "name": "publish error",
+  "scope": [
+   "8cc6c9d6a9a181aa"
+  ],
+  "uncaught": false,
+  "x": 160,
+  "y": 640,
+  "wires": [
+   [
+    "mon_sErr"
+   ]
+  ]
+ },
+ {
+  "id": "mon_sErr",
+  "type": "change",
+  "z": "26ea326ceadd30e5",
+  "name": "mark error",
+  "rules": [
+   {
+    "t": "set",
+    "p": "mon_from",
+    "pt": "msg",
+    "to": "catch",
+    "tot": "str"
+   }
+  ],
+  "action": "",
+  "property": "",
+  "from": "",
+  "to": "",
+  "reg": false,
+  "x": 360,
+  "y": 640,
+  "wires": [
+   [
+    "mon_fM"
+   ]
+  ]
+ },
+ {
+  "id": "mon_stat",
+  "type": "status",
+  "z": "26ea326ceadd30e5",
+  "name": "AWS Publish status",
+  "scope": [
+   "8cc6c9d6a9a181aa"
+  ],
+  "x": 170,
+  "y": 680,
+  "wires": [
+   [
+    "mon_fM"
+   ]
+  ]
+ },
+ {
+  "id": "mon_iTick",
+  "type": "inject",
+  "z": "26ea326ceadd30e5",
+  "name": "check every 10 s",
+  "props": [
+   {
+    "p": "topic",
+    "vt": "str"
+   }
+  ],
+  "repeat": "10",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "5",
+  "topic": "__mon_tick__",
+  "x": 170,
+  "y": 720,
+  "wires": [
+   [
+    "mon_fM"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fM",
+  "type": "function",
+  "z": "26ea326ceadd30e5",
+  "name": "MQTT MONITOR",
+  "func": "// MQTT MONITOR: numbers every message that goes into AWS Publish (seq, in the journal only),\n// and records the broker ack (Complete node), publish errors (Catch node) and MQTT up/down (Status node).\n// It sends nothing to MQTT. Out 1 -> journal file (append). Out 2 -> seq file (overwrite).\nvar MON = flow.get('MON');\nif (!MON) { return null; }\nvar st = context.get('st') || {seq: 0, ready: false, up: null, pend: {}, early: {}, late: {}};\nif (!st.late) { st.late = {}; }\nvar now = Date.now(), lines = [], seqOut = null;\nfunction ist(t) { return new Date(t + MON.tz_min * 60000).toISOString().replace('T', ' ').slice(0, 19); }\nfunction ymd(t) { return new Date(t + MON.tz_min * 60000).toISOString().slice(0,10).replace(/-/g,''); }\nfunction clean(s) { return String(s === undefined || s === null ? '' : s).replace(/[,\\n\\r]/g, ' '); }\nfunction J(ev, seq, ms, note, payload) {\n  var p = '';\n  if (payload !== undefined) { p = '\"' + (typeof payload === 'string' ? payload : JSON.stringify(payload)).replace(/\"/g, '\"\"') + '\"'; }\n  lines.push([ist(now), seq === null ? '' : seq, ev, ms === null ? '' : ms, clean(note), p].join(','));\n}\n// key = message id + message text: one input can give several messages with the same id (e.g. one per strand)\nfunction key(m) { return m._msgid + '|' + (typeof m.payload === 'string' ? m.payload : JSON.stringify(m.payload)); }\nfunction ackE(e) { J('ACK', e.seq, now - e.t, e.crossed ? 'acked after reconnect: MQTT client resent it' : ''); }\nfunction each(fnc) { for (var k in st.pend) { if (st.pend.hasOwnProperty(k)) { for (var i = 0; i < st.pend[k].length; i++) { fnc(st.pend[k][i], k, i); } } } }\n\nif (msg.topic === '__mon_start__') {\n  // seq file read back (or missing): continue numbering after a restart\n  var last = parseInt(String(msg.error ? '' : msg.payload).trim(), 10);\n  if (isFinite(last) && last > st.seq) { st.seq = last; }\n  // messages that were waiting when Node-RED stopped can no longer be matched\n  each(function (e) { J('NOACK', e.seq, null, 'Node-RED restarted before ack'); });\n  st.pend = {}; st.late = {}; st.ready = true;\n  J('START', null, null, 'next seq ' + (st.seq + 1));\n} else if (msg.status !== undefined) {\n  var up = msg.status.fill === 'green';\n  if (up !== st.up) {\n    if (st.up !== null || !up) { J(up ? 'MQTT_UP' : 'MQTT_DOWN', null, null, String(msg.status.text || '').replace('node-red:common.status.', '')); }\n    st.up = up;\n    if (!up) { each(function (e) { e.crossed = true; }); }\n  }\n} else if (msg.mon_from === 'complete' || msg.mon_from === 'catch') {\n  var kk = key(msg), list = st.pend[kk], e = (list && list.length) ? list[0] : null;\n  if (msg.mon_from === 'catch') {\n    J('ERROR', e ? e.seq : null, null, (msg.error && msg.error.message) || 'publish error');\n  } else if (e) { list.shift(); if (!list.length) { delete st.pend[kk]; } ackE(e); }\n  else if (st.late[kk] && st.late[kk].length) {\n    // the ack came after NOACK was written: record it, so the page counts this message as acked\n    var le = st.late[kk].shift(); if (!st.late[kk].length) { delete st.late[kk]; }\n    J('ACK', le.seq, now - le.t, 'late ack, after NOACK' + (le.crossed ? ', after reconnect' : ''));\n  }\n  else { st.early[kk] = (st.early[kk] || []); st.early[kk].push(now); }   // ack arrived before the copy: matched below\n} else if (msg.topic === '__mon_tick__') {\n  for (var w in st.pend) {\n    if (!st.pend.hasOwnProperty(w)) { continue; }\n    var keep = [];\n    for (var i = 0; i < st.pend[w].length; i++) {\n      var p = st.pend[w][i];\n      if (now - p.t > MON.ack_wait_s * 1000) {\n        J('NOACK', p.seq, null, 'no ack in ' + MON.ack_wait_s + ' s' + (st.up === false ? ' (MQTT down: Node-RED drops it)' : ''));\n        (st.late[w] = st.late[w] || []).push(p);              // a late ack within 15 min still counts\n      }\n      else { keep.push(p); }\n    }\n    if (keep.length) { st.pend[w] = keep; } else { delete st.pend[w]; }\n  }\n  for (var y in st.late) {\n    if (!st.late.hasOwnProperty(y)) { continue; }\n    while (st.late[y].length && now - st.late[y][0].t > 900000) { st.late[y].shift(); }\n    if (!st.late[y].length) { delete st.late[y]; }\n  }\n  for (var x in st.early) {\n    if (!st.early.hasOwnProperty(x)) { continue; }\n    while (st.early[x].length && now - st.early[x][0] > 60000) { J('ACK', null, null, 'ack for an unknown message'); st.early[x].shift(); }\n    if (!st.early[x].length) { delete st.early[x]; }\n  }\n} else if (msg.payload && typeof msg.payload === 'object' && msg.payload.data && msg._msgid) {\n  // a copy of the message going into AWS Publish (taken from the debug node wired next to AWS Publish, same _msgid)\n  st.seq++;\n  var entry = {seq: st.seq, t: now, crossed: false};\n  J('BUILT', st.seq, null, st.up === false ? 'MQTT down when built' : (msg.topic || ''), msg.payload);\n  seqOut = {payload: String(st.seq)};\n  var bk = key(msg);\n  if (st.early[bk] && st.early[bk].length) { st.early[bk].shift(); if (!st.early[bk].length) { delete st.early[bk]; } ackE(entry); }\n  else { (st.pend[bk] = st.pend[bk] || []).push(entry); }\n}\n\ncontext.set('st', st);\nvar n = 0; each(function () { n++; });\nflow.set('mon_live', {seq: st.seq, waiting: n, up: st.up, at: now});\nnode.status({fill: st.up === false ? 'red' : 'green', shape: 'dot', text: 'seq ' + st.seq + ' | waiting ack ' + n + (st.up === false ? ' | MQTT down' : '')});\nif (lines.length && context.get('hdrDay') !== ymd(now)) { lines.unshift('time_ist,seq,event,ack_ms,note,payload'); context.set('hdrDay', ymd(now)); }\nreturn [lines.length ? {filename: MON.dir + 'mqtt-' + MON.name + '-' + ymd(now) + '.csv', payload: lines.join('\\n') + '\\n'} : null,\n        seqOut ? {filename: MON.dir + 'mqtt-' + MON.name + '-seq.txt', payload: seqOut.payload} : null];\n",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 600,
+  "y": 620,
+  "wires": [
+   [
+    "mon_fJ"
+   ],
+   [
+    "mon_fSeq"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fJ",
+  "type": "file",
+  "z": "26ea326ceadd30e5",
+  "name": "journal (append)",
+  "filename": "",
+  "appendNewline": false,
+  "createDir": true,
+  "overwriteFile": "false",
+  "encoding": "none",
+  "x": 820,
+  "y": 600,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "mon_fSeq",
+  "type": "file",
+  "z": "26ea326ceadd30e5",
+  "name": "last seq (overwrite)",
+  "filename": "",
+  "appendNewline": false,
+  "createDir": true,
+  "overwriteFile": "true",
+  "encoding": "none",
+  "x": 830,
+  "y": 650,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "mon_hin",
+  "type": "http in",
+  "z": "26ea326ceadd30e5",
+  "name": "GET /frmqtt",
+  "url": "/frmqtt",
+  "method": "get",
+  "upload": false,
+  "swaggerDoc": "",
+  "x": 150,
+  "y": 780,
+  "wires": [
+   [
+    "mon_fPr"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fPr",
+  "type": "function",
+  "z": "26ea326ceadd30e5",
+  "name": "pick day",
+  "func": "// GET /frmqtt?d=YYYYMMDD  (page)   &json=1 (counts as JSON)   &csv=1 (download the journal)\nvar MON = flow.get('MON');\nif (!MON) { msg.statusCode = 503; msg.payload = 'config not loaded'; return [null, msg]; }\nvar d = String((msg.req && msg.req.query && msg.req.query.d) || '');\nif (!/^\\d{8}$/.test(d)) { d = new Date(Date.now() + MON.tz_min * 60000).toISOString().slice(0,10).replace(/-/g,''); }\nmsg.mon_day = d;\nmsg.filename = MON.dir + 'mqtt-' + MON.name + '-' + d + '.csv';\nreturn [msg, null];\n",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 340,
+  "y": 780,
+  "wires": [
+   [
+    "mon_fin2"
+   ],
+   [
+    "mon_hres"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fin2",
+  "type": "file in",
+  "z": "26ea326ceadd30e5",
+  "name": "read journal",
+  "filename": "",
+  "format": "utf8",
+  "chunk": false,
+  "sendError": false,
+  "encoding": "none",
+  "allProps": false,
+  "x": 530,
+  "y": 780,
+  "wires": [
+   [
+    "mon_fPage"
+   ]
+  ]
+ },
+ {
+  "id": "mon_cPg",
+  "type": "catch",
+  "z": "26ea326ceadd30e5",
+  "name": "no file that day",
+  "scope": [
+   "mon_fin2"
+  ],
+  "uncaught": false,
+  "x": 540,
+  "y": 820,
+  "wires": [
+   [
+    "mon_fPage"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fPage",
+  "type": "function",
+  "z": "26ea326ceadd30e5",
+  "name": "build page",
+  "func": "// Builds the MQTT monitor page from one day's journal (+ live state).\nvar MON = flow.get('MON'), live = flow.get('mon_live') || {};\nvar d = msg.mon_day, q = (msg.req && msg.req.query) || {};\nvar text = (msg.error || typeof msg.payload !== 'string') ? '' : msg.payload;\nif (q.csv) {\n  msg.headers = {'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename=\"mqtt-' + MON.name + '-' + d + '.csv\"'};\n  msg.payload = text || 'time_ist,seq,event,ack_ms,note,payload\\n';\n  return msg;\n}\nvar S = {acked_late:0, built:0, acked:0, acked_after_reconnect:0, not_acked:0, built_while_down:0, errors:0, starts:0, down_count:0, down_s:0, first_seq:null, last_seq:null, slowest_ack_ms:0};\nvar builtAt = {}, builtIdx = {}, acked = {}, noack = {}, downs = [], downStart = null, seqs = [], lastStart = -1;\nfunction sec(t) { return Date.parse(t.replace(' ', 'T') + 'Z') / 1000; }\nvar lines = text.split('\\n');\nfor (var i = 0; i < lines.length; i++) {\n  var L = lines[i]; if (!L || L.indexOf('time') === 0) { continue; }\n  var c = L.split(',', 5); if (c.length < 5) { continue; }\n  var t = c[0], seq = parseInt(c[1], 10), ev = c[2], ms = parseInt(c[3], 10), note = c[4];\n  if (ev === 'BUILT') { S.built++; builtAt[seq] = t; builtIdx[seq] = i; seqs.push(seq); if (note.indexOf('MQTT down') === 0) { S.built_while_down++; }\n    if (S.first_seq === null || seq < S.first_seq) { S.first_seq = seq; } if (S.last_seq === null || seq > S.last_seq) { S.last_seq = seq; } }\n  else if (ev === 'ACK' && isFinite(seq)) { if (!acked[seq]) { S.acked++; if (note.indexOf('reconnect') >= 0) { S.acked_after_reconnect++; } if (note.indexOf('late ack') === 0) { S.acked_late++; } } acked[seq] = t; if (ms > S.slowest_ack_ms) { S.slowest_ack_ms = ms; } }\n  else if (ev === 'NOACK') { noack[seq] = t + ' ' + note; }\n  else if (ev === 'ERROR') { S.errors++; }\n  else if (ev === 'START') { S.starts++; lastStart = i; }\n  else if (ev === 'MQTT_DOWN') { S.down_count++; downStart = t; }\n  else if (ev === 'MQTT_UP' && downStart) { var ds = sec(t) - sec(downStart); S.down_s += ds; downs.push([downStart, t, ds]); downStart = null; }\n}\nif (downStart) { downs.push([downStart, 'still down', null]); }\nvar lost = [], waiting = 0;\nfor (var k = 0; k < seqs.length; k++) {\n  var s = seqs[k];\n  if (acked[s]) { continue; }\n  if (noack[s]) { lost.push([s, builtAt[s], noack[s]]); }\n  else if (builtIdx[s] < lastStart) { lost.push([s, builtAt[s], 'Node-RED stopped before the ack (power cut or restart)']); }\n  else if (Date.now() / 1000 - (sec(builtAt[s]) - MON.tz_min * 60) > MON.ack_wait_s + 30) { lost.push([s, builtAt[s], 'no ack recorded']); }\n  else { waiting++; }\n}\nS.not_acked = lost.length; S.waiting = waiting;\nS.match = (S.built === S.acked + S.not_acked + S.waiting);\nif (q.json) { msg.payload = {day: d, site: MON.name, summary: S, live: live}; return msg; }\n\nfunction esc(x) { return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }\nfunction row(a) { return '<tr><td>' + a.map(esc).join('</td><td>') + '</td></tr>'; }\nvar days = [], now = Date.now();\nfor (var j = 0; j < 8; j++) { var dd = new Date(now - j * 86400000 + MON.tz_min * 60000).toISOString().slice(0,10).replace(/-/g,''); days.push('<a href=\"?d=' + dd + '\"' + (dd === d ? ' style=\"font-weight:bold\"' : '') + '>' + dd.slice(6) + '/' + dd.slice(4,6) + '</a>'); }\nvar html = '<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">' +\n '<meta http-equiv=\"refresh\" content=\"30\"><title>MQTT monitor ' + esc(MON.name) + '</title><style>body{font-family:sans-serif;margin:10px;font-size:14px}' +\n 'table{border-collapse:collapse;margin:6px 0}td,th{border:1px solid #bbb;padding:3px 7px;text-align:left}.ok{color:#080;font-weight:bold}.bad{color:#c00;font-weight:bold}a{margin-right:8px}</style></head><body>' +\n '<h3>MQTT monitor, ' + esc(MON.name) + ', ' + d.slice(6) + '/' + d.slice(4,6) + '/' + d.slice(0,4) + '</h3><div>' + days.join('') + ' | <a href=\"?d=' + d + '&csv=1\">download CSV</a> <a href=\"?d=' + d + '&json=1\">JSON</a></div>' +\n '<h4>Now</h4><table>' + row(['MQTT', live.up === true ? 'connected' : (live.up === false ? 'NOT connected' : 'not reported yet')]) +\n row(['Last seq', live.seq === undefined ? '-' : live.seq]) + row(['Waiting for ack', live.waiting === undefined ? '-' : live.waiting]) + '</table>' +\n '<h4>This day</h4><table>' + row(['Built (seq ' + (S.first_seq === null ? '-' : S.first_seq + ' to ' + S.last_seq) + ')', S.built]) +\n row(['Acked by AWS (QoS 1)', S.acked]) + row(['Acked after a reconnect (MQTT client resent it)', S.acked_after_reconnect]) + row(['Acked late (after 60 s, first marked NOACK)', S.acked_late]) +\n row(['NOT acked (lost or never sent)', S.not_acked]) + row(['Built while MQTT was down', S.built_while_down]) + row(['Still waiting', S.waiting]) +\n row(['Slowest ack', S.slowest_ack_ms + ' ms']) + row(['Publish errors', S.errors]) + row(['Node-RED starts', S.starts]) +\n row(['MQTT down', S.down_count + ' times, ' + Math.round(S.down_s / 60) + ' min']) + '</table>' +\n '<p>Built = acked + not acked + waiting: <span class=\"' + (S.match ? 'ok\">MATCH' : 'bad\">NO MATCH') + '</span></p>' +\n (lost.length ? '<h4>Not acked</h4><table><tr><th>Seq</th><th>Built</th><th>Why</th></tr>' + lost.slice(0, 300).map(row).join('') + '</table>' : '') +\n (downs.length ? '<h4>MQTT down</h4><table><tr><th>From</th><th>To</th><th>Seconds</th></tr>' + downs.map(function (x) { return row([x[0], x[1], x[2] === null ? '' : x[2]]); }).join('') + '</table>' : '') +\n '<p style=\"color:#777\">Watch only: this page does not resend anything. Acked = AWS IoT returned the QoS 1 ack. It does not prove FAQTIS stored the message. Times are the gateway clock (IST). The full message of every seq is in the CSV.</p></body></html>';\nmsg.headers = {'Content-Type': 'text/html'};\nmsg.payload = html;\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 730,
+  "y": 780,
+  "wires": [
+   [
+    "mon_hres"
+   ]
+  ]
+ },
+ {
+  "id": "mon_hres",
+  "type": "http response",
+  "z": "26ea326ceadd30e5",
+  "name": "",
+  "statusCode": "",
+  "headers": {
+   "Cache-Control": "no-store"
+  },
+  "x": 900,
+  "y": 780,
+  "wires": []
+ },
+ {
+  "id": "mon_iPurge",
+  "type": "inject",
+  "z": "26ea326ceadd30e5",
+  "name": "hourly",
+  "props": [],
+  "repeat": "3600",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "120",
+  "topic": "",
+  "x": 140,
+  "y": 870,
+  "wires": [
+   [
+    "mon_fPurge"
+   ]
+  ]
+ },
+ {
+  "id": "mon_fPurge",
+  "type": "function",
+  "z": "26ea326ceadd30e5",
+  "name": "delete old journals",
+  "func": "// Hourly: delete journal days older than keep_days, then the oldest days while the folder is over max_mb.\n// Today's file is never deleted. Same shell style as your raw-log PURGE.\nvar MON = flow.get('MON'); if (!MON) { return null; }\nvar pat = 'mqtt-' + MON.name + '-2*.csv';\nvar days = Math.max(2, parseInt(MON.keep_days, 10) || 30) - 1;\nvar kb = Math.round((MON.max_mb || 200) * 1024);\nmsg.payload = 'cd ' + MON.dir + ' || exit 0; ' +\n  'for f in $(find . -name \"' + pat + '\" -mtime +' + days + '); do rm -f \"$f\"; done; ' +\n  'while [ $(du -sk . | cut -f1) -gt ' + kb + ' ] && [ $(ls ' + pat + ' | wc -l) -gt 1 ]; do rm -f $(ls ' + pat + ' | head -1); done; true';\nreturn msg;\n",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 870,
+  "wires": [
+   [
+    "mon_exec"
+   ]
+  ]
+ },
+ {
+  "id": "mon_exec",
+  "type": "exec",
+  "z": "26ea326ceadd30e5",
+  "command": "",
+  "addpay": "payload",
+  "append": "",
+  "useSpawn": "false",
+  "timer": "60",
+  "winHide": false,
+  "oldrc": false,
+  "name": "run cleanup",
+  "x": 520,
+  "y": 870,
+  "wires": [
+   [
+    "mon_dbgP"
+   ],
+   [
+    "mon_dbgP"
+   ],
+   []
+  ]
+ },
+ {
+  "id": "mon_dbgP",
+  "type": "debug",
+  "z": "26ea326ceadd30e5",
+  "name": "monitor cleanup errors",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "payload",
+  "targetType": "msg",
+  "x": 730,
+  "y": 870,
+  "wires": []
+ }
+]

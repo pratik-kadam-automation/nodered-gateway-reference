@@ -1,0 +1,16 @@
+# What is deployed (update after every change on site)
+
+Only write what was seen on the gateway. Anything not checked says "not checked".
+
+## Furnace gateway GW_SITE_001_000001 (deployment DP_SITE_001)
+- Flow: `flows/site-a-furnace_GW_SITE_001_000001_2026-12-22.json`, exported by Pratik on 22 Dec 2026. Per-furnace tabs F1 to F4 (CALC, GATE, LOG, PURGE), "MQTT (one broker)" tab with merge -> AWS Publish, log viewer `/frview`, download `/frlog`. This is NOT the v4 standard.
+- 22 Dec 2026: the queue version (`addons/mqtt-queue-not-used`) was imported briefly in the morning, then replaced by the watch-only monitor. The day's journal has 2 rows in the queue format.
+- 22 Dec 2026: MQTT monitor imported (first build: acks matched by message id only, journal size cap not included). Page `/frmqtt`, journal `/usr/data/program/site_queue/mqtt-FR-YYYYMMDD.csv`. The current `addons/mqtt-monitor/import/site-a-furnace-mqtt-monitor.json` adds the size cap and id + message matching; not needed for the furnace (one message per send), but it is the version to use on a fresh import.
+- 22 Dec 2026, Pratik's page screenshot (first build): 230 built, 222 acked, 4 acked after reconnect, 8 not acked (seq 138-148, built 13:23-13:28), MQTT down twice (13:25:37 for 16 s, 13:29:26 for 24 s), MATCH. 7 of the 8 were built while Node-RED still showed MQTT connected. That first build did not record acks arriving after 60 s, so whether those 8 reached AWS late is not known from the page; the CSV's 'ack for an unknown message' rows would show it. Fixed in the current build (late ack matched).
+
+## CCM gateway GW_SITE_001_000002 (deployment DP_SITE_001)
+- Flow: `flows/site-a-ccm_GW_SITE_001_000002_2026-12-22.json`, exported by Pratik on 22 Dec 2026. One CCM tab (two strands, one message per strand with machine_id), viewer `/ccmview`. This is NOT the v4 standard.
+- MQTT monitor: `addons/mqtt-monitor/import/site-a-ccm-mqtt-monitor.json` built and tested 22 Dec 2026. Not deployed yet.
+
+## Not checked on any M300
+- Writing to `/usr/data/program/site_queue`, free flash on the CCM gateway, BusyBox `find`/`du` in the hourly cleanup.

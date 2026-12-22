@@ -1,0 +1,1437 @@
+[
+    {
+        "id": "702c76e3727be349",
+        "type": "tab",
+        "label": "Site CCM OEE -> FAQTIS (2 gateways)",
+        "disabled": false,
+        "info": "Strand1 (192.168.1.13) -> CCM1 gateway, Strand2 (192.168.1.33) -> CCM2 gateway. SLMP/UDP 5006, read-only. Same key names on both gateways. Publishing is gated: it stays OFF after every restart until you click ENABLE."
+    },
+    {
+        "id": "dl_tab",
+        "type": "tab",
+        "label": "Log download",
+        "disabled": false,
+        "info": "Open http://GATEWAY-IP:1880/ccmlog?f=S1&day=YYYYMMDD (no f = S1). Nothing to edit here."
+    },
+    {
+        "id": "dv_tab",
+        "type": "tab",
+        "label": "Log viewer",
+        "disabled": false,
+        "info": "Open http://GATEWAY-IP:1880/ccmview (strand cards, cuts by size, graph)."
+    },
+    {
+        "id": "s2_broker",
+        "type": "mqtt-broker",
+        "name": "AWS IoT Site",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "s2_tls",
+        "clientid": "GW_SITE_001_000003",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "s2_tls",
+        "type": "tls-config",
+        "name": "AWS IoT Core Site",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "s4_broker2",
+        "type": "mqtt-broker",
+        "name": "AWS IoT Strand2",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "s4_tls2",
+        "clientid": "GW_SITE_001_000004",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "s4_tls1",
+        "type": "tls-config",
+        "name": "AWS IoT Core Strand1",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "s4_tls2",
+        "type": "tls-config",
+        "name": "AWS IoT Core Strand2",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "s5_1_brk",
+        "type": "mqtt-broker",
+        "name": "AWS IoT Strand1",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "s5_1_tls",
+        "clientid": "GW_SITE_001_000003",
+        "autoConnect": false,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "s5_1_tls",
+        "type": "tls-config",
+        "name": "AWS IoT Core Strand1",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "s5_2_brk",
+        "type": "mqtt-broker",
+        "name": "AWS IoT Strand2",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "s5_2_tls",
+        "clientid": "GW_SITE_001_000004",
+        "autoConnect": false,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "s5_2_tls",
+        "type": "tls-config",
+        "name": "AWS IoT Core Strand2",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "s8_brk",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "s8_tls",
+        "clientid": "GW_SITE_001_000002",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "s8_tls",
+        "type": "tls-config",
+        "name": "AWS IoT GW_SITE_001_000002",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "81b6d77ac1d4e379",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "01f7233076e7227a",
+        "clientid": "GW_SITE_001_000005_V2",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "01f7233076e7227a",
+        "type": "tls-config",
+        "name": "AWS IoT Core",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "s4_broker1",
+        "type": "mqtt-broker",
+        "name": "AWS IoT CCM1",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "s4_tls1",
+        "clientid": "GW_SITE_001_000002",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "18d55bb3955ab0c4",
+        "type": "tls-config",
+        "name": "AWS IoT CCM1 certificates",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "s9_brk2",
+        "type": "mqtt-broker",
+        "name": "AWS IoT CCM2",
+        "broker": "YOUR-ENDPOINT-ats.iot.ap-south-1.amazonaws.com",
+        "port": "8883",
+        "tls": "s9_tls2",
+        "clientid": "GW_SITE_001_000001",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "s9_tls2",
+        "type": "tls-config",
+        "name": "AWS IoT CCM2 certificates",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "86a57919870c54bb",
+        "type": "tls-config",
+        "name": "",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "gateway-certificate.pem.crt",
+        "keyname": "gateway-private.pem.key",
+        "caname": "gateway-ca.pem",
+        "servername": "",
+        "verifyservercert": false,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "d3792f7b89d8d340",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "10.0.0.1",
+        "port": "8883",
+        "tls": "86a57919870c54bb",
+        "clientid": "SiteCCM-nr",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "186eb95342262eaf",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "init once",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 60,
+        "wires": [
+            [
+                "c20a50a74242c23d"
+            ]
+        ]
+    },
+    {
+        "id": "c20a50a74242c23d",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "config + init",
+        "func": "const cfg = {\n    LOGDIR: '/usr/data/program/site_log/',   // flash, NOT /tmp (RAM). Same folder name as the furnace gateway\n    LOG: { max_mb: 40, min_free_mb: 40, keep_days: 0 },   // oldest day deleted when the folder is over max_mb OR free flash is under min_free_mb\n    MQTT_ON: true,        // MQTT state after every restart / deploy: false while testing, true in production\n    PER_STRAND_MSG: true,  // true = one message per strand WITH machine_id (as in production today); false = one merged message S1+S2, no machine_id\n    DEPLOY: 'DP_SITE_001',\n    GW: 'GW_SITE_001_000002',\n    PLCS: [\n        { id: 'strand1', m: 'S1', sfx: '', pre: 'S1_', mc: 'MC_SITE_000001', gw: 'GW_SITE_001_000002', ip: '192.168.1.13', port: 5006 },\n        { id: 'strand2', m: 'S2', sfx: '-S2', pre: 'S2_', mc: 'MC_SITE_000002', gw: 'GW_SITE_001_000002', ip: '192.168.1.33', port: 5006 }\n    ],\n    SCHED_MODES: [3, 4],\n    SECTION_RANGE: [50, 400],   // mm; a PLC section value outside this range is ignored\n    SETLEN_RANGE: [0.5, 12],    // m; Set_length outside this range is not sent\n    ACTLEN_RANGE: [0, 12],      // m; Actual_length outside this range is not sent\n    OFFLINE_AFTER_MS: 10000,\n    STRAND_GAP_MS: 15000,\n    KEY_STALE_MS: 30000,\n    REPLY_TIMEOUT_MS: 1500,\n    SEQ: ['counts', 'alarms', 'bits_y', 'counts', 'mode', 'section', 'bits_x', 'digital', 'floats'],\n    BLOCKS: {\n        floats: { d: 'D', s: 612, p: 294 },\n        digital: { d: 'D', s: 5900, p: 34 },\n        alarms: { d: 'M', s: 1008, p: 3 },\n        bits_x: { d: 'X', s: 256, p: 3 },\n        bits_y: { d: 'Y', s: 256, p: 1 },\n        mode: { d: 'D', s: 260, p: 1 },\n        counts: { d: 'D', s: 5000, p: 25 },   // D5000 set length, D5002 actual length (floats), D5016/5020/5024 cut counters\n        section: { d: 'D', s: 3374, p: 5 }\n    },\n    ANALOG: {\n        Casting_Speed_MAP: 810,\n        Mould_Act_CPM: 618,\n        Primary_Act_Flow: 668,\n        Spray_Ring_Act_Flow: 694,\n        Zone1_Act_Flow: 716,\n        Zone2_Act_Flow: 738,\n        Primary_Inlet_Temp: 676,\n        Primary_Outlet_Temp: 680,\n        Primary_Delta_Temp: 682,\n        Act_Cast_Length: 812,\n        Act_Cast_Weight: 814\n    },\n    RANGE: {\n        Casting_Speed_MAP: [0, 4.42],\n        Primary_Inlet_Temp: [0, 100],\n        Primary_Outlet_Temp: [0, 100],\n        Primary_Delta_Temp: [0, 100],\n        Mould_Act_CPM: [0, 298],\n        Primary_Act_Flow: [0, 2500],\n        Spray_Ring_Act_Flow: [0, 250],\n        Zone1_Act_Flow: [0, 250],\n        Zone2_Act_Flow: [0, 150],\n        CUT_TOL_M: 0.2,             // m; a cut that differs from the set length by more than this counts as off-length\n    },\n    UNVERIFIED: ['Primary_Outlet_Temp', 'Primary_Delta_Temp'],\n    ALARMS: {\n        Ready_To_Cast_Fail: 1020,\n        Primary_Water_Fail: 1021,\n        Withdrawal_Drive_Fail: 1022,\n        Mould_Drive_Fail: 1023,\n        RDBS_Drive_Fail: 1035,\n        RDBS_Drive_Fail_M1025_check: 1025,\n        TC_Drive_Fail: 1027,\n        Hyd_Pump_Trip: 1031,\n        Hyd_Oil_Alarm: 1032,\n        Steam_Exhaust_Fail: 1033\n    },\n    DIGITAL: {\n        MO_Auto_Mode: [5902, 0],\n        Cast_Start: [5904, 6],\n        RDB_Emg_Stop: [5910, 2],\n        Sec_Water_PS: [5910, 5],\n        Inst_Air_PS: [5910, 6],\n        EntryTop_Healthy: [5910, 7],\n        EntryBtm_Healthy: [5910, 8],\n        MO_Healthy: [5910, 9],\n        RDBS_Healthy: [5910, 10],\n        Hyd_Pump_On: [5910, 11],\n        Auto_Insert_Running: [5933, 6]\n    },\n    VERIFIED: {\n        floats: false,\n        digital: false,\n        alarms: false,\n        bits_x: false,\n        bits_y: false,\n        mode: false,\n        counts: false,\n        section: false,\n        setlen: false\n    }\n};\n\nconst nw = () => ({\n    start: Date.now(),\n    an: {},\n    cut: { c6: 0, c3: 0, c2: 0 },\n    resets: [],\n    schedS: 0,\n    runS: 0,\n    stopS: 0,\n    offS: 0,\n    stopBy: {},\n    polls: 0,\n    timeouts: 0\n});\n\nconst S = {};\ncfg.PLCS.forEach(p => {\n    S[p.id] = {\n        online: false,\n        everOnline: false,\n        lastGood: 0,\n        offSince: Date.now(),\n        blockTs: {},\n        vals: {},\n        raw: {},\n        last: null,\n        seq: { start: Date.now(), peak: { c6: 0, c3: 0, c2: 0 } },\n        alarmPrev: null,\n        modePrev: null,\n        machinePrev: null,\n        sched: false,\n        run: false,\n        win: nw()\n    };\n});\nglobal.set('cfg', cfg);\n// standard contract (same names as the furnace flow): GATE reads flow cfg, HTTP tabs read the two globals\nflow.set('cfg', { mqtt_on: cfg.MQTT_ON, log: { dir: cfg.LOGDIR.replace(/\\/$/, ''), max_mb: cfg.LOG.max_mb, min_free_mb: cfg.LOG.min_free_mb, keep_days: cfg.LOG.keep_days } });\nglobal.set('site_log_dir', cfg.LOGDIR.replace(/\\/$/, ''));\nconst mm = {}; cfg.PLCS.forEach(p => { mm[p.m] = p.sfx; }); global.set('site_m', mm);\nflow.set('mqtt', undefined);\nflow.set('S', S);\nflow.set('inflight', null);\nflow.set('i', 0);\nmsg.filename = cfg.LOGDIR + 'state.json';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 290,
+        "y": 60,
+        "wires": [
+            [
+                "2fd9309f2ef42433"
+            ]
+        ]
+    },
+    {
+        "id": "2fd9309f2ef42433",
+        "type": "file in",
+        "z": "702c76e3727be349",
+        "name": "read saved state",
+        "filename": "",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 490,
+        "y": 60,
+        "wires": [
+            [
+                "77d142feebc3d826"
+            ]
+        ]
+    },
+    {
+        "id": "6fe2340bbc54ac1d",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "poll kick 1s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "3",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 140,
+        "wires": [
+            [
+                "7b7c1fee65dac2df"
+            ]
+        ]
+    },
+    {
+        "id": "5a95c09eb5d122b1",
+        "type": "udp out",
+        "z": "702c76e3727be349",
+        "name": "PLCs (ip/port from msg)",
+        "addr": "",
+        "iface": "",
+        "port": "",
+        "ipv": "udp4",
+        "outport": "5100",
+        "base64": false,
+        "multicast": "false",
+        "x": 600,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "17a0c50bc6588de6",
+        "type": "udp in",
+        "z": "702c76e3727be349",
+        "name": "PLC reply",
+        "iface": "",
+        "port": "5100",
+        "ipv": "udp4",
+        "multicast": "false",
+        "group": "",
+        "datatype": "buffer",
+        "x": 100,
+        "y": 220,
+        "wires": [
+            [
+                "51807502c159a55b"
+            ]
+        ]
+    },
+    {
+        "id": "6d97dd4d734c485a",
+        "type": "delay",
+        "z": "702c76e3727be349",
+        "name": "250 ms between requests",
+        "pauseType": "delay",
+        "timeout": "250",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 590,
+        "y": 200,
+        "wires": [
+            [
+                "7b7c1fee65dac2df"
+            ]
+        ]
+    },
+    {
+        "id": "b64a922a69977845",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "1s tick",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 100,
+        "y": 300,
+        "wires": [
+            [
+                "cda94ae653117166"
+            ]
+        ]
+    },
+    {
+        "id": "cda94ae653117166",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "1s accounting + PLC online/offline",
+        "func": "const cfg = global.get('cfg'), S = flow.get('S');\nif (!cfg || !S) { return null; }\nconst now = Date.now();\nconst out = [];\nconst mk = (p, type, data) => ({\n    payload: {\n        deployment_id: cfg.DEPLOY,\n        gateway_id: cfg.GW,\n        machine_id: p.mc || p.gw,\n        event: type,\n        timestamp: new Date(now).toISOString(),\n        data: Object.assign({ strand: p.id }, data)\n    }\n});\n\nfor (const p of cfg.PLCS) {\n    const st = S[p.id], w = st.win;\n    const was = st.online;\n    const keyOk = ['counts', 'mode', 'bits_y'].every(k => st.blockTs[k] && now - st.blockTs[k] <= cfg.KEY_STALE_MS);\n    st.online = (now - st.lastGood) <= cfg.OFFLINE_AFTER_MS && keyOk;\n\n    if (was && !st.online) {\n        st.offSince = st.lastGood || now;\n        out.push(mk(p, 'plc_offline', { last_good: st.lastGood ? new Date(st.lastGood).toISOString() : null }));\n    }\n    if (!was && st.online) {\n        if (st.everOnline) { out.push(mk(p, 'plc_online', { outage_s: Math.round((now - (st.offSince || now)) / 1000) })); }\n        st.everOnline = true;\n    }\n    if (!st.online) { w.offS++; st.sched = false; st.run = false; continue; }\n\n    // scheduled = PLC online and mode 3 or 4 (the plant runs 24 x 7, no planned stops)\n    // running   = scheduled and Cast_Start = 1\n    // stopped   = scheduled and not running  (Scheduled = Running + Stopped always holds)\n    const m = st.vals.mode ? st.vals.mode.D260_Mode : null;\n    const sched = cfg.SCHED_MODES.includes(m);\n    const dgOk = !!st.blockTs.digital && now - st.blockTs.digital <= cfg.KEY_STALE_MS;\n    const cs = st.vals.digital ? st.vals.digital.Cast_Start : null;\n    const run = sched && dgOk && cs === 1;\n    st.sched = sched; st.run = run;\n\n    if (sched) {\n        w.schedS++;\n        if (run) { w.runS++; }\n        else {\n            w.stopS++;\n            const al = st.vals.alarms ? Object.keys(st.vals.alarms).find(k => st.vals.alarms[k] === 1 && !k.includes('check')) : null;\n            const r = al || 'unclassified';\n            w.stopBy[r] = (w.stopBy[r] || 0) + 1;\n        }\n    }\n}\nflow.set('S', S);\nreturn out.length ? [out] : null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 300,
+        "wires": [
+            [
+                "d308d5ea11446f20"
+            ]
+        ]
+    },
+    {
+        "id": "d308d5ea11446f20",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "event hub (screen + log)",
+        "func": "const cfg = global.get('cfg');\nconst e = msg.payload;\nconst ist = new Date(Date.now() + 19800000);\nconst ymd = ist.toISOString().slice(0, 10).replace(/-/g, '');\nreturn [{ topic: 'HyperGrid/' + cfg.DEPLOY + '/' + e.gateway_id + '/event', payload: e }, { filename: cfg.LOGDIR + 'events_' + ymd + '.jsonl', payload: JSON.stringify(e) + '\\n' }];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 300,
+        "wires": [
+            [
+                "7ae58492c544fc6f"
+            ],
+            [
+                "6e24ad492faa1d55"
+            ]
+        ]
+    },
+    {
+        "id": "7ae58492c544fc6f",
+        "type": "debug",
+        "z": "702c76e3727be349",
+        "name": "event (NOT sent)",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 910,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "a6b717633fba73d7",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "every 30 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 100,
+        "y": 400,
+        "wires": [
+            [
+                "4386b626ce241aa9"
+            ]
+        ]
+    },
+    {
+        "id": "f3a088585879034a",
+        "type": "debug",
+        "z": "702c76e3727be349",
+        "name": "WOULD PUBLISH (always shown)",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 740,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "ba65e08441ddea8b",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "gate (default OFF)",
+        "func": "// GATE - hands the message to the MQTT tab or drops it. After a restart it follows CONFIG mqtt_on; the buttons override until the next restart.\n// Also keeps a copy for the display-only merged view. While MQTT is OFF the heat counter (pend) is cleared, so ENABLE never sends old heats as one jump.\nif (msg.topic === '__ctl__') { flow.set('mqtt', msg.payload === 'on'); }\nvar on = flow.get('mqtt');\nif (on === undefined) on = (flow.get('cfg') || {}).mqtt_on === true;\nnode.status({ fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF' });\nvar S = flow.get('S');\nif (msg.topic === '__ctl__') { if (S && S.pend) { S.pend = 0; flow.set('S', S); } return null; }\nvar d = msg.payload && msg.payload.data;\nif (d) { var lastm = global.get('site_last') || {}; lastm[msg._m || msg._ord] = { t: Date.now(), o: msg._ord || 0, ks: msg._ks || Object.keys(d), d: d }; global.set('site_last', lastm); }\nif (!on) { if (S && S.pend) { S.pend = 0; flow.set('S', S); } return null; }\nif (S && S.pend && msg._bc) { S.pend = Math.max(0, S.pend - msg._bc); flow.set('S', S); }   // heats handed over, clear them\ndelete msg._bc;\nvar q = global.get('site_q') || [];\nq.push(msg); if (q.length > 200) q.shift();            // the MQTT tab empties this list every 30 s\nglobal.set('site_q', q);\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 420,
+        "wires": [
+            [
+                "f3a088585879034a"
+            ]
+        ]
+    },
+    {
+        "id": "d646853168779aac",
+        "type": "mqtt out",
+        "z": "702c76e3727be349",
+        "name": "AWS Publish CCM1",
+        "topic": "HyperGrid/DP_SITE_001/GW_SITE_001_000002/data",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "s4_broker1",
+        "x": 1040,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "6e24ad492faa1d55",
+        "type": "file",
+        "z": "702c76e3727be349",
+        "name": "local log (append)",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 640,
+        "y": 500,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "82405102523a18d6",
+        "type": "file",
+        "z": "702c76e3727be349",
+        "name": "save state (overwrite)",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 650,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "620a7d597c7ffcd8",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "send heartbeat (test)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 110,
+        "y": 760,
+        "wires": [
+            [
+                "778ba1a4420cf32c"
+            ]
+        ]
+    },
+    {
+        "id": "778ba1a4420cf32c",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "heartbeat message",
+        "func": "const cfg = global.get('cfg'), S = flow.get('S');\nif (!cfg || !S) { return null; }\nconst gwId = cfg.GW || 'GW_SITE_001_000002';\nconst outs = cfg.PLCS.map(p => {\n    const data = {};\n    data[p.pre + 'Plc_online'] = S[p.id].online ? 1 : 0;\n    return {\n        strand: p.id,\n        topic: 'HyperGrid/' + cfg.DEPLOY + '/' + gwId + '/data',\n        payload: {\n            deployment_id: cfg.DEPLOY,\n            gateway_id: gwId,\n            machine_id: p.mc || p.gw,\n            event: 'heartbeat',\n            timestamp: new Date().toISOString(),\n            data: data\n        }\n    };\n});\nreturn [outs];",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 760,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "d4966c7699ecd6df",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "every 30 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "20",
+        "topic": "__show__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 650,
+        "y": 660,
+        "wires": [
+            [
+                "2ca365c7fbdc580b"
+            ]
+        ]
+    },
+    {
+        "id": "2ca365c7fbdc580b",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "ALL STRANDS (display only)",
+        "func": "// ALL MACHINES (display only) - what the merged message looks like right now, even while MQTT is OFF. Sends nothing.\nvar S = global.get('site_last') || {}, now = Date.now(), all = {}, missing = [], n = 0;\nObject.keys(S).sort(function (a, b) { return S[a].o - S[b].o; }).forEach(function (id) {\n  var e = S[id];\n  if (now - e.t <= 75000) { n++; e.ks.forEach(function (k) { if (e.d[k] !== undefined) all[k] = e.d[k]; }); }\n  else missing.push(id);\n});\nnode.status({fill: missing.length ? 'yellow' : 'green', shape: 'dot', text: missing.length ? 'no data: ' + missing.join(' ') : 'all ' + n + ' machines'});\nreturn {payload: all, missing: missing};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 700,
+        "wires": [
+            [
+                "cb40b40ea53fed18"
+            ]
+        ]
+    },
+    {
+        "id": "cb40b40ea53fed18",
+        "type": "debug",
+        "z": "702c76e3727be349",
+        "name": "what would be sent",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1150,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "f6168d23e0f68bde",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "daily 00:01 purge",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "01 00 * * *",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 860,
+        "wires": [
+            [
+                "eea2e55fbd147554"
+            ]
+        ]
+    },
+    {
+        "id": "eea2e55fbd147554",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "events older than 7 days",
+        "func": "const cfg = global.get('cfg');\nif (!cfg) { return null; }\nconst d = new Date(Date.now() + 19800000 - 7 * 86400000);\nconst ymd = d.toISOString().slice(0, 10).replace(/-/g, '');\nconst names = ['events'];                      // CSV files are purged by space (PURGE below); events are tiny\nreturn [names.map(n => ({ filename: cfg.LOGDIR + n + '_' + ymd + '.jsonl' }))];",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 860,
+        "wires": [
+            [
+                "71e69258ac8f4db6"
+            ]
+        ]
+    },
+    {
+        "id": "71e69258ac8f4db6",
+        "type": "file",
+        "z": "702c76e3727be349",
+        "name": "delete old file",
+        "filename": "",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "delete",
+        "encoding": "none",
+        "x": 620,
+        "y": 860,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "99fdaae34ff95a5a",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "purge hourly (click = run now)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "17 * * * *",
+        "once": false,
+        "onceDelay": "0.1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 150,
+        "y": 920,
+        "wires": [
+            [
+                "3d6c84b1e68f3b4f"
+            ]
+        ]
+    },
+    {
+        "id": "3d6c84b1e68f3b4f",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "PURGE",
+        "func": "// PURGE (hourly) - FIFO by space: delete the oldest day file while the log is over max_mb OR free flash is under min_free_mb\n// (today's file is never deleted). Prints LOW SPACE if it is still low afterwards.\nvar L = (flow.get('cfg') || {}).log;\nif (!L) { node.status({ fill: 'red', shape: 'ring', text: 'old CONFIG: click \"load config on deploy\"' }); return null; }\nvar mx = L.max_mb || 600, mf = L.min_free_mb || 0;   // missing setting = safe default\nvar free = \"$(df -k . | tail -1 | tr -s ' ' | cut -d' ' -f4)\";\nvar low = '[ ' + free + ' -lt ' + Math.round(mf * 1024) + ' ]';\nmsg.payload = 'cd ' + L.dir + ' || exit 0; ' +\n  (L.keep_days > 0 ? 'for f in $(find . -name \"raw-*.csv\" -mtime +' + L.keep_days + '); do rm -f \"$f\"; done; ' : '') +\n  'while ( [ $(du -sk . | cut -f1) -gt ' + Math.round(mx * 1024) + ' ] || ' + low + ' ) && [ $(ls raw-*.csv | wc -l) -gt 1 ]; do rm -f $(ls raw-*.csv | head -1); done; ' +\n  low + ' && echo \"LOW SPACE: free flash under ' + mf + ' MB, nothing more to delete\"; true';\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 920,
+        "wires": [
+            [
+                "1e3a12e8e5b77a4d"
+            ]
+        ]
+    },
+    {
+        "id": "1e3a12e8e5b77a4d",
+        "type": "exec",
+        "z": "702c76e3727be349",
+        "command": "",
+        "addpay": "payload",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "20",
+        "winHide": false,
+        "oldrc": false,
+        "name": "run purge",
+        "x": 540,
+        "y": 920,
+        "wires": [
+            [
+                "8213a4be6b9423d9"
+            ],
+            [
+                "8213a4be6b9423d9"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "8213a4be6b9423d9",
+        "type": "debug",
+        "z": "702c76e3727be349",
+        "name": "purge warnings / errors",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 780,
+        "y": 920,
+        "wires": []
+    },
+    {
+        "id": "77d142feebc3d826",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "restore state",
+        "func": "let j;\ntry { j = JSON.parse(msg.payload); } catch (e) { node.warn('no saved state found, starting fresh'); return null; }\nconst S = flow.get('S');\nif (!S) { return null; }\nfor (const id in j) {\n    if (S[id] && j[id]) {\n        if (j[id].last) { S[id].last = j[id].last; }\n        if (j[id].seq) { S[id].seq = j[id].seq; }\n        if (j[id].nom) { S[id].nom = j[id].nom; }\n    }\n}\nflow.set('S', S);\nnode.warn('saved state restored');\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 710,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "51807502c159a55b",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "decode + counts + events",
+        "func": "const cfg = global.get('cfg'), S = flow.get('S');\nif (!cfg || !S) { return null; }\nconst inf = flow.get('inflight');\nconst b = msg.payload;\nif (!inf || msg.ip !== inf.ip || !Buffer.isBuffer(b) || b.length < 11 || b.readUInt16LE(0) !== 0x00D0) { return null; }\nconst bl = cfg.BLOCKS[inf.name];\nconst id = inf.id, st = S[id], now = Date.now();\nst.lastGood = now;\nconst end = b.readUInt16LE(9);\nif (end !== 0) { flow.set('inflight', null); node.warn(id + ' ' + inf.name + ': SLMP end code 0x' + end.toString(16)); return [{ payload: 1 }, null]; }\nif (b.length !== 11 + bl.p * 2) { return null; }\nflow.set('inflight', null);\nconst name = inf.name;\nst.blockTs[name] = now;\nconst d = b.subarray(11);\nconst U = i => d.readUInt16LE(i * 2);\nconst F = a => { const x = d.readFloatLE((a - bl.s) * 2); return Number.isFinite(x) ? x : null; };\nconst BIT = a => { const o = a - bl.s; return (U(Math.floor(o / 16)) >> (o % 16)) & 1; };\nconst evs = [];\nconst ev = (type, data) => evs.push({ type: type, data: data });\nif (name === 'floats') {\n    const v = {}, q = {};\n    for (const k in cfg.ANALOG) {\n        let x = F(cfg.ANALOG[k]);\n        if (x !== null) { x = Math.round(x * 1000) / 1000; }\n        v[k] = x;\n        let s = 'good';\n        const r = cfg.RANGE[k];\n        if (x === null) { s = 'bad'; }\n        else if (r && (x < r[0] || x > r[1])) { s = 'bad'; }\n        else if (k === 'Primary_Inlet_Temp' && x === 0) { s = 'bad'; }\n        else if (cfg.UNVERIFIED.includes(k)) { s = 'unverified'; }\n        q[k] = s;\n        if (x !== null && s !== 'bad') {\n            let a = st.win.an[k];\n            if (!a) { a = { sum: 0, n: 0, min: x, max: x }; st.win.an[k] = a; }\n            a.sum += x; a.n++;\n            if (x < a.min) { a.min = x; }\n            if (x > a.max) { a.max = x; }\n        }\n    }\n    st.vals.floats = { v: v, q: q };\n    st.raw.floats = d.toString('base64');\n} else if (name === 'digital') {\n    const v = {};\n    for (const k in cfg.DIGITAL) { const m = cfg.DIGITAL[k]; v[k] = (U(m[0] - bl.s) >> m[1]) & 1; }\n    st.vals.digital = v;\n    st.raw.digital = d.toString('base64');\n} else if (name === 'alarms') {\n    const v = {};\n    for (const k in cfg.ALARMS) { v[k] = BIT(cfg.ALARMS[k]); }\n    if (st.alarmPrev) { for (const k in v) { if (v[k] !== st.alarmPrev[k]) { ev('alarm', { alarm: k, state: v[k] }); } } }\n    st.alarmPrev = v;\n    st.vals.alarms = v;\n} else if (name === 'bits_x') {\n    const raw = BIT(0x118);\n    st.vals.bits_x = { X108_MO_Selector_Auto: BIT(0x108), X118_Primary_Water_Bit_RAW: raw, X121_Hyd_Pump1_On: BIT(0x121), X123_Hyd_Pump2_On: BIT(0x123) };\n} else if (name === 'bits_y') {\n    const m = BIT(0x103);\n    if (st.machinePrev !== null && st.machinePrev !== m) { ev('machine_on_change', { machine_on: m }); }\n    st.machinePrev = m;\n    st.vals.bits_y = { Y103_Machine_On: m };\n} else if (name === 'mode') {\n    const m = U(0);\n    if (st.modePrev !== null && st.modePrev !== m) { ev('mode_change', { from: st.modePrev, to: m }); }\n    st.modePrev = m;\n    st.vals.mode = { D260_Mode: m };\n} else if (name === 'section') {\n    st.vals.section = { w: U(0), t: U(4) };\n} else if (name === 'counts') {\n    // one request: D5000 set length, D5002 actual length (32-bit floats), D5016 / D5020 / D5024 cut counters\n    const c = { c6: U(16), c3: U(20), c2: U(24) };\n    const setL = F(5000), actL = F(5002);\n    st.vals.counts = c;\n    st.vals.setlen = { set: setL, act: actL, raw_words: [U(0), U(1), U(2), U(3)] };\n    let cutNow = 0;\n    if (st.last) {\n        const rs = [];\n        for (const k of ['c6', 'c3', 'c2']) {\n            const prev = st.last[k], cur = c[k];\n            if (cur >= prev) { st.win.cut[k] += cur - prev; cutNow += cur - prev; if (cur > prev) { st.nom = (k === 'c6' ? 6 : k === 'c3' ? 3 : 2); } }   // nominal length class of the last cut: 6, 3 or 2 m\n            else { st.win.cut[k] += cur; rs.push({ counter: k, before: prev, after: cur }); }\n        }\n        // measured length of a cut = highest Actual Length seen before the counter went up (only when exactly one cut)\n        if (cutNow === 1 && st.actPeak > 0) {\n            st.win.cutLen = (st.win.cutLen || 0) + st.actPeak;\n            if (setL !== null && Math.abs(st.actPeak - setL) > cfg.CUT_TOL_M) { st.win.cutOff = (st.win.cutOff || 0) + 1; }\n        }\n        if (rs.length) {\n            const big = rs.some(r => r.counter !== 'c2');\n            ev(big ? 'sequence_end' : 'count_reset', { sequence_start: new Date(st.seq.start).toISOString(), sequence_end: new Date(now).toISOString(), counts_before_reset: st.last, peak_counts: st.seq.peak, reset_counters: rs });\n            rs.forEach(r => st.win.resets.push(r.counter));\n            if (big) { st.seq = { start: now, peak: { c6: c.c6, c3: c.c3, c2: c.c2 } }; }\n        }\n    }\n    for (const k of ['c6', 'c3', 'c2']) { if (c[k] > st.seq.peak[k]) { st.seq.peak[k] = c[k]; } }\n    st.last = c;\n    // track the highest actual length since the last cut\n    if (cutNow > 0) { st.actPeak = (actL !== null) ? actL : 0; }\n    else if (actL !== null && actL > (st.actPeak || 0)) { st.actPeak = actL; }\n}\nconst plcObj = cfg.PLCS.find(x => x.id === id);\nconst out = evs.map(e => ({ payload: { deployment_id: cfg.DEPLOY, gateway_id: cfg.GW || 'GW_SITE_001_000002', machine_id: plcObj.mc || plcObj.gw, event: e.type, timestamp: new Date(now).toISOString(), data: Object.assign({ strand: id, verified: cfg.VERIFIED[name] }, e.data) } }));\nflow.set('S', S);\nreturn [{ payload: 1 }, out];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 310,
+        "y": 220,
+        "wires": [
+            [
+                "6d97dd4d734c485a"
+            ],
+            [
+                "d308d5ea11446f20"
+            ]
+        ]
+    },
+    {
+        "id": "4386b626ce241aa9",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "30 s summary + log + save state",
+        "func": "const cfg = global.get('cfg'), S = flow.get('S');\nif (!cfg || !S) { return null; }\nconst now = Date.now();\nconst ist = new Date(now + 19800000);\nconst ymd = ist.toISOString().slice(0, 10).replace(/-/g, '');\nconst hh = ist.getUTCHours();\nconst shift = (hh >= 8 && hh < 20) ? 'DAY_08_20' : 'NIGHT_20_08';\nconst sdt = new Date(hh < 8 ? ist.getTime() - 86400000 : ist.getTime());\nconst shiftDate = sdt.toISOString().slice(0, 10);\nconst r3 = x => Math.round(x * 1000) / 1000;\nconst FRESH = 20000;\nconst fresh = (st, b) => !!st.blockTs[b] && now - st.blockTs[b] <= FRESH;\nconst nw = () => ({ start: Date.now(), an: {}, cut: { c6: 0, c3: 0, c2: 0 }, resets: [], schedS: 0, runS: 0, stopS: 0, offS: 0, stopBy: {}, polls: 0, timeouts: 0 });\nconst rg = cfg.SECTION_RANGE || [0, 1e9];\nconst inR = x => x >= rg[0] && x <= rg[1];\nconst sr = cfg.SETLEN_RANGE, ar = cfg.ACTLEN_RANGE;\nconst outs = [], logs = [], stateOut = {};\n\nfor (let idx = 0; idx < cfg.PLCS.length; idx++) {\n    const p = cfg.PLCS[idx];\n    const st = S[p.id], w = st.win, X = p.pre, v = st.vals;\n\n    // section size: sent only when the PLC value is above 0; weight is calculated only when it is inside SECTION_RANGE\n    const sc = v.section;\n    const secFresh = fresh(st, 'section') && !!sc;\n    const secOk = secFresh && inR(sc.w) && inR(sc.t);\n    const secW = secOk ? sc.w : null, secT = secOk ? sc.t : null;   // used only for the weight calculation\n    const secSrc = secOk ? 'plc' : 'none';\n\n    const msgTs = new Date(now + (idx * 1000)).toISOString();\n\n    const data = {};\n    const put = (k, val) => { if (typeof val === 'number' && Number.isFinite(val)) { data[k] = val; } };\n    const wsec = Math.round((now - w.start) / 1000);\n    put(X + 'Plc_online', st.online ? 1 : 0);\n    put(X + 'Plc_offline_time_delta', w.offS);\n    if (st.online) {\n        if (fresh(st, 'bits_y') && v.bits_y) { put(X + 'Machine_on', v.bits_y.Y103_Machine_On); }\n        if (fresh(st, 'mode') && v.mode) { put(X + 'Casting_mode_code', v.mode.D260_Mode); }\n        put(X + 'Casting_running', st.run ? 1 : 0);\n        if (secFresh && sc.w > 0) { put(X + 'Section_width', sc.w); }\n        if (secFresh && sc.t > 0) { put(X + 'Section_thickness', sc.t); }\n        if (st.nom) { put(X + 'Set_length', st.nom); }\n        const sl = v.setlen;\n        if (fresh(st, 'counts') && sl) {\n            const okS = sl.set !== null && sl.set >= sr[0] && sl.set <= sr[1];\n            const okA = sl.act !== null && sl.act >= ar[0] && sl.act <= ar[1];\n            // Set_length = nominal length of the last cut (2, 3 or 6 m). The raw PLC value (D5000) moves, so it stays in the CSV column set_plc only.\n        }\n        const a = w.an.Casting_Speed_MAP;\n        if (a && a.n > 0) { put(X + 'Casting_speed', r3(a.sum / a.n)); }\n        if (fresh(st, 'counts') && v.counts) {\n            put(X + 'Cut_count_6m', v.counts.c6); put(X + 'Cut_count_3m', v.counts.c3); put(X + 'Cut_count_2m', v.counts.c2);\n            put(X + 'Cut_count_6m_delta', w.cut.c6); put(X + 'Cut_count_3m_delta', w.cut.c3); put(X + 'Cut_count_2m_delta', w.cut.c2);\n            put(X + 'Cut_length_delta', 6 * w.cut.c6 + 3 * w.cut.c3 + 2 * w.cut.c2);\n            put(X + 'Cut_length_measured_delta', r3(w.cutLen || 0));\n            put(X + 'Cast_length', 6 * v.counts.c6 + 3 * v.counts.c3 + 2 * v.counts.c2);\n            // weight (tonnes) only when the PLC section is valid (inside SECTION_RANGE)\n            const kgpm = ((secW || 0) * (secT || 0) * 7.85) / 1000;\n            if (kgpm > 0) {\n                put(X + 'Cut_weight_delta', r3((6 * w.cut.c6 + 3 * w.cut.c3 + 2 * w.cut.c2) * kgpm / 1000));\n                put(X + 'Cast_weight_calc', r3((6 * v.counts.c6 + 3 * v.counts.c3 + 2 * v.counts.c2) * kgpm / 1000));\n            }\n        }\n        if (fresh(st, 'floats') && v.floats) {\n            const f = v.floats;\n            if (f.q.Act_Cast_Length !== 'bad') { put(X + 'Act_Cast_Length', f.v.Act_Cast_Length); }\n            if (f.q.Act_Cast_Weight !== 'bad') { put(X + 'Act_Cast_Weight', f.v.Act_Cast_Weight); }\n        }\n        if (fresh(st, 'digital') && v.digital) { put(X + 'Cast_Start', v.digital.Cast_Start); }\n        put(X + 'Scheduled_time_delta', w.schedS);\n        put(X + 'Running_time_delta', w.runS);\n        put(X + 'Stopped_time_delta', w.stopS);\n    }\n\n    const keys = Object.keys(data);\n    const dk = keys.filter(k => /_delta$/.test(k));\n    outs.push({\n        topic: 'HyperGrid/' + cfg.DEPLOY + '/' + cfg.GW + '/data', _m: p.m, _mc: p.mc || p.gw, _ord: idx + 1, _ks: keys, _dk: dk,\n        payload: { deployment_id: cfg.DEPLOY, gateway_id: cfg.GW, data: data }\n    });\n\n    // CSV row (gateway time) - one file per strand: raw-YYYYMMDD.csv (S1), raw-YYYYMMDD-S2.csv (S2)\n    const g = k => (data[X + k] === undefined ? '' : data[X + k]);\n    const sl2 = v.setlen, setPlc = (st.online && sl2 && sl2.set !== null && Number.isFinite(sl2.set)) ? r3(sl2.set) : '';\n    const hdr = 'time,tk,online,machine_on,mode,running,speed,set_len,set_plc,width,thick,cut6,cut3,cut2,d6,d3,d2,cut_len_d,cut_len_meas,off_len,cast_len,sched_s,run_s,stop_s,cut_wt_t';\n    const line = [ist.toISOString().slice(0, 19).replace('T', ' '), (flow.get('tk30') || 0) + 1, g('Plc_online'), g('Machine_on'), g('Casting_mode_code'), g('Casting_running'),\n    g('Casting_speed'), g('Set_length'), setPlc, g('Section_width'), g('Section_thickness'), g('Cut_count_6m'), g('Cut_count_3m'), g('Cut_count_2m'),\n    g('Cut_count_6m_delta'), g('Cut_count_3m_delta'), g('Cut_count_2m_delta'), g('Cut_length_delta'), g('Cut_length_measured_delta'), st.online ? (w.cutOff || 0) : '',\n    g('Cast_length'), g('Scheduled_time_delta'), g('Running_time_delta'), g('Stopped_time_delta'), g('Cut_weight_delta')].join(',');\n    const fn = cfg.LOGDIR + 'raw-' + ymd + p.sfx + '.csv';\n    const lf = flow.get('lf') || {};\n    logs.push({ filename: fn, payload: (lf[p.m] !== fn ? hdr + '\\n' : '') + line + '\\n' });\n    lf[p.m] = fn; flow.set('lf', lf);\n    stateOut[p.id] = { last: st.last, seq: st.seq, nom: st.nom };\n    st.win = nw();\n}\nflow.set('S', S);\nflow.set('tk30', (flow.get('tk30') || 0) + 1);\nreturn [outs, logs, { filename: cfg.LOGDIR + 'state.json', payload: JSON.stringify(stateOut) }];",
+        "outputs": 3,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 420,
+        "wires": [
+            [
+                "ba65e08441ddea8b"
+            ],
+            [
+                "6e24ad492faa1d55"
+            ],
+            [
+                "82405102523a18d6"
+            ]
+        ]
+    },
+    {
+        "id": "7b7c1fee65dac2df",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "scheduler (one request in flight)",
+        "func": "const cfg=global.get('cfg'),S=flow.get('S');\nif(!cfg||!S){return null;}\nconst now=Date.now();\nconst inf=flow.get('inflight');\nif(inf){\nif(now-inf.t<cfg.REPLY_TIMEOUT_MS){return null;}\nS[inf.id].win.timeouts++;\nflow.set('inflight',null);\n}\nconst i=flow.get('i')||0;\nflow.set('i',i+1);\nconst n=cfg.PLCS.length;\nconst p=cfg.PLCS[i%n];\nconst name=cfg.SEQ[Math.floor(i/n)%cfg.SEQ.length];\nconst bl=cfg.BLOCKS[name];\nS[p.id].win.polls++;\nflow.set('inflight',{id:p.id,ip:p.ip,name:name,t:now});\nconst C={D:0xA8,M:0x90,X:0x9C,Y:0x9D};\nconst b=Buffer.alloc(21);\nb.writeUInt16LE(0x0050,0);\nb[2]=0x00;b[3]=0xFF;\nb.writeUInt16LE(0x03FF,4);\nb[6]=0x00;\nb.writeUInt16LE(12,7);\nb.writeUInt16LE(16,9);\nb.writeUInt16LE(0x0401,11);\nb.writeUInt16LE(0x0000,13);\nb.writeUIntLE(bl.s,15,3);\nb[18]=C[bl.d];\nb.writeUInt16LE(bl.p,19);\nmsg.payload=b;\nmsg.ip=p.ip;\nmsg.port=p.port;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 140,
+        "wires": [
+            [
+                "5a95c09eb5d122b1"
+            ]
+        ]
+    },
+    {
+        "id": "9ed10dccb3b48922",
+        "type": "debug",
+        "z": "702c76e3727be349",
+        "name": "SENT to AWS",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1200,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "afacdeefda1d8019",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "send merged every 30 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "25",
+        "topic": "__send__",
+        "payload": "",
+        "payloadType": "date",
+        "x": 950,
+        "y": 190,
+        "wires": [
+            [
+                "93778acb2ce8118a"
+            ]
+        ]
+    },
+    {
+        "id": "93778acb2ce8118a",
+        "type": "function",
+        "z": "702c76e3727be349",
+        "name": "MERGE (per strand or merged, see PER_STRAND_MSG)",
+        "func": "// MERGE - every 30 s: takes the messages the machine tabs handed over and sends ONE message per topic (deployment_id, gateway_id, data of all its machines).\n// Normally one gateway = one topic = one message. Keys listed in _dk (energy, counts) ADD UP when a machine sent two messages; every other key = newest.\n// Machine order = CONFIG order.\nvar q = global.get('site_q') || [];\nglobal.set('site_q', []);\nif (!q.length) return null;                                // nothing new since the last send\nvar cf = global.get('cfg') || {}, PER = cf.PER_STRAND_MSG === true, T = {};\nq.forEach(function (m) {\n  var p = m.payload;\n  if (!p || !p.data) return;\n  var gk = PER ? m.topic + '|' + m._m : m.topic;\n  var g = T[gk];\n  if (!g) g = T[gk] = {tp: m.topic, mc: m._mc, dep: p.deployment_id, gw: p.gateway_id, M: {}};\n  var id = m._m || m._ord || 0, e = g.M[id];\n  if (!e) e = g.M[id] = {o: m._ord || 0, ks: (m._ks || []).slice(), d: {}};\n  var dk = m._dk || [];\n  Object.keys(p.data).forEach(function (k) {\n    var v = p.data[k];\n    if (e.ks.indexOf(k) < 0) e.ks.push(k);\n    if (dk.indexOf(k) >= 0 && e.d[k] !== undefined) e.d[k] = Math.round((e.d[k] + v) * 100) / 100;\n    else e.d[k] = v;\n  });\n});\nvar outm = [], nk = 0;\nObject.keys(T).sort().forEach(function (gk) {\n  var g = T[gk], data = {};\n  Object.keys(g.M).sort(function (a, b) { return g.M[a].o - g.M[b].o; }).forEach(function (id) {\n    g.M[id].ks.forEach(function (k) { if (g.M[id].d[k] !== undefined) data[k] = g.M[id].d[k]; });\n  });\n  nk += Object.keys(data).length;\n  var pl = PER ? {deployment_id: g.dep, gateway_id: g.gw, machine_id: g.mc, data: data} : {deployment_id: g.dep, gateway_id: g.gw, data: data};\n  outm.push({topic: g.tp, payload: pl});\n});\nif (!outm.length) return null;\nnode.status({fill: 'green', shape: 'dot', text: 'sent ' + nk + ' keys in ' + outm.length + ' message' + (outm.length > 1 ? 's' : '')});\nvar gap = PER ? (cf.STRAND_GAP_MS || 0) : 0;\nif (gap > 0 && outm.length > 1) { outm.slice(1).forEach(function (m, i) { setTimeout(function () { node.send([m]); }, gap * (i + 1)); }); return [[outm[0]]]; }\nreturn [outm];",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1070,
+        "y": 220,
+        "wires": [
+            [
+                "9ed10dccb3b48922",
+                "d646853168779aac"
+            ]
+        ]
+    },
+    {
+        "id": "c1668642ac9f3de5",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "MQTT ENABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "__ctl__",
+        "payload": "on",
+        "payloadType": "str",
+        "x": 180,
+        "y": 520,
+        "wires": [
+            [
+                "ba65e08441ddea8b"
+            ]
+        ]
+    },
+    {
+        "id": "b51d749e2280ac94",
+        "type": "inject",
+        "z": "702c76e3727be349",
+        "name": "MQTT DISABLE",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "__ctl__",
+        "payload": "off",
+        "payloadType": "str",
+        "x": 180,
+        "y": 570,
+        "wires": [
+            [
+                "ba65e08441ddea8b"
+            ]
+        ]
+    },
+    {
+        "id": "dl_in",
+        "type": "http in",
+        "z": "dl_tab",
+        "name": "GET /ccmlog",
+        "url": "/ccmlog",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 60,
+        "wires": [
+            [
+                "dl_pick"
+            ]
+        ]
+    },
+    {
+        "id": "dl_pick",
+        "type": "function",
+        "z": "dl_tab",
+        "name": "pick file",
+        "func": "// pick file - folder and machine list come from CONFIG, nothing to edit here\nvar DIR = global.get('site_log_dir') || '/usr/data/program/site_log';\nfunction pad(n) { return (n < 10 ? '0' : '') + n; }\nvar d = new Date(Date.now() + 19800000);   // gateway clock is UTC, files are named in IST\nmsg.gwToday = d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate());\nmsg.gwNow = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());\nvar q = (msg.req && msg.req.query) ? msg.req.query : {};\nvar day = q.day || msg.gwToday;\nvar M = global.get('site_m') || {}, fq = String(q.f || '');       // machine list comes from the CONFIG nodes (nothing to edit here)\nif (!fq) { Object.keys(M).forEach(function (k) { if (M[k] === '' && !fq) fq = k; }); if (!fq) fq = Object.keys(M)[0] || ''; }\nif (M[fq] === undefined) { msg.statusCode = 404; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = 'Unknown machine \"' + fq + '\". Known: ' + Object.keys(M).join(', ') + ' (after a restart wait 1 min or click \"load config on deploy\")'; return [null, msg]; }\nvar sfx = M[fq];\nif (!/^\\d{8}$/.test(day)) { msg.statusCode = 400; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = 'Use ?day=YYYYMMDD'; return [null, msg]; }\nmsg.day = day;\nmsg.fname = 'raw-' + day + sfx + '.csv';\nmsg.filename = DIR + '/' + msg.fname;\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 60,
+        "wires": [
+            [
+                "dl_rd"
+            ],
+            [
+                "dl_out"
+            ]
+        ]
+    },
+    {
+        "id": "dl_rd",
+        "type": "file in",
+        "z": "dl_tab",
+        "name": "read log file",
+        "filename": "",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 490,
+        "y": 40,
+        "wires": [
+            [
+                "dl_hdr"
+            ]
+        ]
+    },
+    {
+        "id": "dl_hdr",
+        "type": "function",
+        "z": "dl_tab",
+        "name": "set download headers",
+        "func": "// set download headers\nif (msg.error || typeof msg.payload !== 'string') {\n  var why = msg.error ? (msg.error.message || JSON.stringify(msg.error)) : ('payload type = ' + typeof msg.payload);\n  msg.statusCode = 404;\n  msg.headers = {'Content-Type': 'text/plain', 'Cache-Control': 'no-store'};\n  msg.payload = 'No log file for ' + msg.day + '\\nGateway time now: ' + msg.gwNow + '\\nTried to read: ' + msg.filename + '\\nReason: ' + why;\n  return msg;\n}\nmsg.statusCode = 200;\nmsg.headers = {'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store',\n               'Content-Disposition': 'attachment; filename=\"' + msg.fname + '\"'};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 40,
+        "wires": [
+            [
+                "dl_out"
+            ]
+        ]
+    },
+    {
+        "id": "dl_out",
+        "type": "http response",
+        "z": "dl_tab",
+        "name": "reply",
+        "statusCode": "",
+        "headers": {},
+        "x": 900,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "dv_pin",
+        "type": "http in",
+        "z": "dv_tab",
+        "name": "GET /ccmview",
+        "url": "/ccmview",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 60,
+        "wires": [
+            [
+                "dv_page"
+            ]
+        ]
+    },
+    {
+        "id": "dv_page",
+        "type": "template",
+        "z": "dv_tab",
+        "name": "page html",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "html",
+        "syntax": "plain",
+        "template": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Machine log</title>\n<style>\nbody{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f3f4f6;color:#111}\n.top{background:#1f2937;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}\n.top h1{font-size:17px;margin:0 10px 0 0}\n.top label{font-size:13px}\n.top input,.top select,.top button{font-size:13px;padding:3px 6px}\n#msg{font-size:12px;color:#fbbf24}\n.wrap{padding:12px 14px}\n.fc{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}\n.fb{background:#fff;border-radius:6px;padding:8px 12px;min-width:220px;flex:1;box-shadow:0 1px 2px #0002;border-top:4px solid #999;cursor:pointer}\n.fb.sel{outline:2px solid #2563eb}\n.fb h3{margin:0 0 4px;font-size:15px}.fb .r{font-size:12px;color:#374151;margin:1px 0}\n.bad{color:#b91c1c;font-weight:bold}.ok{color:#047857;font-weight:bold}\n.gs label{display:inline-block;margin-right:14px;font-size:13px;font-weight:bold}\ncanvas{background:#fff;border-radius:6px;width:100%;height:250px;display:block;box-shadow:0 1px 2px #0002}\nh2{font-size:14px;margin:14px 0 6px}\ntable{border-collapse:collapse;width:100%;background:#fff;font-size:12px}\nth,td{border-bottom:1px solid #e5e7eb;padding:3px 6px;text-align:right;white-space:nowrap}\nth{position:sticky;top:0;background:#e5e7eb}\ntd:first-child,th:first-child{text-align:left}\n.tw{max-height:430px;overflow:auto;border-radius:6px;box-shadow:0 1px 2px #0002}\n.leg{font-size:11px;color:#6b7280;margin-top:4px}\n</style></head><body>\n<div class=\"top\">\n<h1 id=\"ttl\">Machine log</h1>\n<label>Day <input type=\"date\" id=\"day\"></label>\n<label>Show <select id=\"tail\">\n<option value=\"360\">last 1 h</option><option value=\"1080\" selected>last 3 h</option>\n<option value=\"2160\">last 6 h</option><option value=\"4320\">last 12 h</option><option value=\"0\">whole day</option></select></label>\n<label>Machine <select id=\"mach\"></select></label>\n<label><input type=\"checkbox\" id=\"auto\" checked> auto refresh 30 s</label>\n<button id=\"go\">Refresh</button>\n<button id=\"dlsel\">Download CSV: selected machine</button>\n<button id=\"dlall\">Download CSV: all machines</button>\n<span id=\"msg\"></span>\n</div>\n<div class=\"wrap\">\n<div class=\"fc\" id=\"fc\"></div>\n<div class=\"gs\" id=\"gs\"></div>\n<canvas id=\"cv\" width=\"1200\" height=\"250\"></canvas>\n<div class=\"leg\"><label><input type=\"checkbox\" id=\"norm\"> scale every line to its own 0-100 % (use when the tags have very different sizes)</label></div>\n<h2>Cuts by size, selected day / window</h2><div class=\"tw\" style=\"max-height:140px\"><table id=\"ct\"></table></div>\n<h2 id=\"cth\">Cut windows of the selected strand (newest first)</h2><div class=\"tw\" style=\"max-height:260px\"><table id=\"cl\"></table></div>\n<h2 id=\"th\">Log rows (newest first)</h2>\n<div class=\"tw\"><table id=\"tb\"><thead></thead><tbody></tbody></table></div>\n</div>\n<script>\n// ===== settings: the only part to edit when this page is used on another gateway =====\nvar CFG={\n  title:'CCM log (gateway debug view - not sent to FAQTIS)',\n  machines:['S1','S2'],                       // strand ids = machine ids in 'config + init'\n  colors:['#2563eb','#d97706','#059669','#7c3aed','#dc2626','#0891b2','#be185d','#65a30d'],\n  dataUrl:'/ccmdata',                         // same path as the HTTP IN node of the data tab\n  stale_min:2                                 // a card turns red when the last row is older than this (today only)\n};\n// =====================================================================================\nvar FS=CFG.machines,D={},GS={},MS=FS[0],COL=CFG.colors;\nfunction $(id){return document.getElementById(id);}\nfunction pad(n){return (n<10?'0':'')+n;}\nfunction todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}\nfunction tms(s){var p=s.split(/[- :]/);return new Date(+p[0],+p[1]-1,+p[2],+p[3],+p[4],+p[5]).getTime();}\nfunction num(s){if(s===''||s===undefined)return null;var v=Number(s);return isFinite(v)?v:null;}\nfunction parse(text){\n  var lines=text.split('\\n'),hdr='',rows=[],raw=[],i,f;\n  for(i=0;i<lines.length;i++){\n    var ln=lines[i];if(!ln)continue;\n    if(ln.indexOf('time')===0){if(!hdr)hdr=ln;continue;}\n    f=ln.split(',');raw.push(ln);\n    rows.push({s:f[0],t:tms(f[0]),v:f.slice(1).map(num),raw:f});\n  }\n  return {hdr:hdr,cols:hdr?hdr.split(','):[],rows:rows,raw:raw};\n}\nfunction cols(){var d=D[MS];return d&&d.cols.length?d.cols:[];}\nfunction ci(d,n){return d.cols.indexOf(n);}\nfunction lastv(d,n){var r=d.rows[d.rows.length-1],i=ci(d,n);return (r&&i>0)?r.raw[i]:'';}\nfunction sums(d){\n  var o={c2:0,c3:0,c6:0,len:0,meas:0,off:0,run:0,n:d.rows.length},i2=ci(d,'d2'),i3=ci(d,'d3'),i6=ci(d,'d6'),il=ci(d,'cut_len_d'),im=ci(d,'cut_len_meas'),io=ci(d,'off_len'),ir=ci(d,'run_s'),k;\n  for(k=0;k<d.rows.length;k++){var r=d.rows[k].raw;\n    o.c2+=+r[i2]||0;o.c3+=+r[i3]||0;o.c6+=+r[i6]||0;o.len+=+r[il]||0;o.meas+=+r[im]||0;o.off+=+r[io]||0;o.run+=+r[ir]||0;}\n  return o;\n}\nfunction cards(){\n  var h='',k,today=($('day').value===todayStr());\n  for(k=0;k<FS.length;k++){\n    var F=FS[k],d=D[F],r=d&&d.rows.length?d.rows[d.rows.length-1]:null,c=COL[k%COL.length];\n    if(!r){h+='<div class=\"fb\" data-m=\"'+F+'\" style=\"border-top-color:'+c+'\"><h3>'+F+'</h3><div class=\"r\">'+(d&&d.err?d.err:'no log rows')+'</div></div>';continue;}\n    var age=(Date.now()-r.t)/60000,stale=(age>CFG.stale_min&&today),on=lastv(d,'online')==='1',run=lastv(d,'running')==='1',s=sums(d);\n    var st=stale?'<span class=\"bad\">NO NEW ROWS</span>':(!on?'<span class=\"bad\">PLC OFFLINE</span>':(run?'<span class=\"ok\">CASTING</span>':'<span class=\"bad\">STOPPED</span>'));\n    h+='<div class=\"fb'+(F===MS?' sel':'')+'\" data-m=\"'+F+'\" style=\"border-top-color:'+c+'\"><h3>Strand '+F+' '+st+'</h3>'+\n      '<div class=\"r\">last row '+r.s.substr(11)+' | speed '+lastv(d,'speed')+' | set length '+lastv(d,'set_len')+' m</div>'+\n      '<div class=\"r\">cast length '+lastv(d,'cast_len')+' m | section '+lastv(d,'width')+' x '+lastv(d,'thick')+'</div>'+\n      '<div class=\"r\">window: <b>'+s.c2+'</b> x 2 m, <b>'+s.c3+'</b> x 3 m, <b>'+s.c6+'</b> x 6 m</div></div>';\n  }\n  $('fc').innerHTML=h;\n  var ns=document.querySelectorAll('.fb');\n  for(var q=0;q<ns.length;q++)ns[q].onclick=function(){MS=this.getAttribute('data-m');$('mach').value=MS;newMachine();};\n  cuts();\n}\nfunction cuts(){\n  var h='<tr><th>strand</th><th>rows</th><th>2 m cuts</th><th>3 m cuts</th><th>6 m cuts</th><th>cut length (m, by size)</th><th>measured (m)</th><th>off-length</th><th>running (min)</th></tr>',k;\n  for(k=0;k<FS.length;k++){var d=D[FS[k]];if(!d||!d.rows.length)continue;var s=sums(d);\n    h+='<tr><td>'+FS[k]+'</td><td>'+s.n+'</td><td>'+s.c2+'</td><td>'+s.c3+'</td><td>'+s.c6+'</td><td>'+s.len+'</td><td>'+s.meas.toFixed(1)+'</td><td>'+s.off+'</td><td>'+(s.run/60).toFixed(0)+'</td></tr>';}\n  $('ct').innerHTML=h;\n  var d2=D[MS],rows='';\n  if(d2&&d2.rows.length){var i2=ci(d2,'d2'),i3=ci(d2,'d3'),i6=ci(d2,'d6'),im=ci(d2,'cut_len_meas'),is=ci(d2,'speed'),il=ci(d2,'set_len'),n=0,i;\n    for(i=d2.rows.length-1;i>=0&&n<60;i--){var r=d2.rows[i].raw,a=+r[i2]||0,b=+r[i3]||0,c=+r[i6]||0;\n      if(a+b+c>0){n++;rows+='<tr><td>'+r[0]+'</td><td>'+(c?c+' x 6 m ':'')+(b?b+' x 3 m ':'')+(a?a+' x 2 m':'')+'</td><td>'+r[il]+'</td><td>'+r[im]+'</td><td>'+r[is]+'</td></tr>';}}}\n  $('cl').innerHTML='<tr><th>time (30 s window)</th><th>cuts in the window</th><th>set length</th><th>measured m</th><th>speed</th></tr>'+(rows||'<tr><td colspan=5>no cuts in this window</td></tr>');\n}\nfunction newMachine(){\n  var d=D[MS],c=d?d.cols:[],g='Show on graph: ',i;\n  GS={};\n  for(i=2;i<c.length;i++){GS[c[i]]=(i<5);g+='<label style=\"color:'+COL[(i-2)%COL.length]+'\"><input type=\"checkbox\" data-c=\"'+c[i]+'\"'+(i<5?' checked':'')+'> '+c[i]+'</label>';}\n  $('gs').innerHTML=g;\n  var cbs=document.querySelectorAll('#gs input');\n  for(var q=0;q<cbs.length;q++)cbs[q].onchange=function(){GS[this.getAttribute('data-c')]=this.checked;chart();};\n  cards();chart();table();\n}\nfunction chart(){\n  var cv=$('cv'),w=cv.clientWidth||1200,h=250;cv.width=w;cv.height=h;\n  var g=cv.getContext('2d');g.clearRect(0,0,w,h);\n  var d=D[MS];\n  if(!d||d.rows.length<2){g.fillStyle='#6b7280';g.font='13px Arial';g.fillText('no data for this machine / day',60,40);return;}\n  var c=d.cols,sel=[],i,j;\n  for(i=2;i<c.length;i++)if(GS[c[i]])sel.push(i-1);       // index into row.v (v[0] = column 2 = tk)\n  if(!sel.length){g.fillStyle='#6b7280';g.font='13px Arial';g.fillText('tick a tag above',60,40);return;}\n  var t0=d.rows[0].t,t1=d.rows[d.rows.length-1].t,norm=$('norm').checked,lo=1e18,hi=-1e18,mn={},mx={};\n  for(j=0;j<sel.length;j++){mn[sel[j]]=1e18;mx[sel[j]]=-1e18;\n    for(i=0;i<d.rows.length;i++){var v=d.rows[i].v[sel[j]];if(v===null||v===undefined)continue;if(v<mn[sel[j]])mn[sel[j]]=v;if(v>mx[sel[j]])mx[sel[j]]=v;}\n    if(mn[sel[j]]<lo)lo=mn[sel[j]];if(mx[sel[j]]>hi)hi=mx[sel[j]];}\n  if(norm){lo=0;hi=100;}\n  if(hi<=lo){hi=lo+1;}\n  var L=56,R=8,T=8,B=22;\n  function X(t){return L+(t-t0)/(t1-t0||1)*(w-L-R);}\n  function Y(v){return T+(1-(v-lo)/(hi-lo))*(h-T-B);}\n  g.strokeStyle='#e5e7eb';g.fillStyle='#6b7280';g.font='11px Arial';g.lineWidth=1;\n  for(i=0;i<=5;i++){var vv=lo+(hi-lo)*i/5,y=Y(vv);g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke();g.fillText(norm?Math.round(vv)+'%':(Math.abs(vv)>=100?String(Math.round(vv)):vv.toFixed(1)),4,y+4);}\n  for(i=0;i<=6;i++){var tt=t0+(t1-t0)*i/6,dd=new Date(tt);g.fillText(pad(dd.getHours())+':'+pad(dd.getMinutes()),X(tt)-14,h-6);}\n  for(j=0;j<sel.length;j++){\n    var ci=sel[j];g.strokeStyle=COL[(ci-1)%COL.length];g.lineWidth=1.3;g.beginPath();var pen=false;\n    for(i=0;i<d.rows.length;i++){\n      var val=d.rows[i].v[ci];if(val===null||val===undefined){pen=false;continue;}\n      if(norm)val=(mx[ci]>mn[ci])?(val-mn[ci])/(mx[ci]-mn[ci])*100:0;\n      var gap=(i>0&&d.rows[i].t-d.rows[i-1].t>60000),px=X(d.rows[i].t),py=Y(val);\n      if(!pen||gap)g.moveTo(px,py);else g.lineTo(px,py);pen=true;\n    }\n    g.stroke();\n  }\n}\nfunction table(){\n  var d=D[MS],max=400,i,k,h='';\n  if(!d||!d.cols.length){$('tb').getElementsByTagName('thead')[0].innerHTML='';$('tb').getElementsByTagName('tbody')[0].innerHTML='<tr><td>no rows</td></tr>';$('th').textContent='Log rows';return;}\n  var hh='<tr>';for(k=0;k<d.cols.length;k++)hh+='<th>'+d.cols[k]+'</th>';hh+='</tr>';\n  $('tb').getElementsByTagName('thead')[0].innerHTML=hh;\n  for(i=d.rows.length-1;i>=0&&d.rows.length-i<=max;i--){\n    h+='<tr><td>'+d.rows[i].s+'</td>';\n    for(k=1;k<d.cols.length;k++){var v=d.rows[i].raw[k];h+='<td>'+(v===undefined?'':v)+'</td>';}\n    h+='</tr>';\n  }\n  $('tb').getElementsByTagName('tbody')[0].innerHTML=h;\n  $('th').textContent='Log rows - '+MS+' (newest first, showing '+Math.min(max,d.rows.length)+' of '+d.rows.length+')';\n}\nfunction load(){\n  var day=$('day').value.replace(/-/g,''),tail=$('tail').value,pend=FS.length;\n  $('msg').textContent='loading...';\n  FS.forEach(function(F){\n    var x=new XMLHttpRequest();\n    x.open('GET',CFG.dataUrl+'?f='+F+'&day='+day+'&tail='+tail+'&x='+Date.now());\n    x.onload=function(){\n      if(x.status===200)D[F]=parse(x.responseText);\n      else D[F]={hdr:'',cols:[],rows:[],raw:[],err:'no log file for this day'};\n      done();\n    };\n    x.onerror=function(){D[F]={hdr:'',cols:[],rows:[],raw:[],err:'cannot reach gateway'};done();};\n    x.send();\n  });\n  function done(){pend--;if(pend===0){$('msg').textContent='updated '+new Date().toLocaleTimeString();\n    var keep={},cs=document.querySelectorAll('#gs input');for(var q=0;q<cs.length;q++)keep[cs[q].getAttribute('data-c')]=cs[q].checked;\n    var same=(Object.keys(keep).join()===D[MS].cols.slice(2).join());\n    if(same&&Object.keys(keep).length){GS=keep;cards();chart();table();}else newMachine();}}\n}\nfunction save(name,text){\n  var a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/csv'}));\n  a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);\n  setTimeout(function(){URL.revokeObjectURL(u);},2000);\n}\nfunction download(which){\n  var day=$('day').value.replace(/-/g,''),win=$('tail').options[$('tail').selectedIndex].text.replace(/\\s+/g,''),k,i,out=[],list=(which==='ALL')?FS:[which],lastHdr='';\n  for(k=0;k<list.length;k++){\n    var d=D[list[k]];if(!d||!d.raw.length)continue;\n    if(d.hdr!==lastHdr){out.push('machine,'+d.hdr);lastHdr=d.hdr;}          // a new header line only when the columns change\n    for(i=0;i<d.raw.length;i++)out.push(list[k]+','+d.raw[i]);\n  }\n  if(!out.length){$('msg').textContent='nothing to download for this selection';return;}\n  save((which==='ALL'?'ALL':which)+'_'+day+'_'+win+'.csv',out.join('\\n')+'\\n');\n}\n$('ttl').textContent=CFG.title;document.title=CFG.title;\nvar o='';FS.forEach(function(F){o+='<option>'+F+'</option>';});$('mach').innerHTML=o;\n$('day').value=todayStr();\n$('go').onclick=load;$('day').onchange=load;$('tail').onchange=load;$('norm').onchange=chart;\n$('mach').onchange=function(){MS=this.value;newMachine();};\n$('dlsel').onclick=function(){download(MS);};$('dlall').onclick=function(){download('ALL');};\nsetInterval(function(){if($('auto').checked)load();},30000);\nwindow.onresize=chart;\nload();\n</script></body></html>\n",
+        "output": "str",
+        "x": 330,
+        "y": 60,
+        "wires": [
+            [
+                "dv_pout"
+            ]
+        ]
+    },
+    {
+        "id": "dv_pout",
+        "type": "http response",
+        "z": "dv_tab",
+        "name": "page reply",
+        "statusCode": "",
+        "headers": {
+            "Cache-Control": "no-store"
+        },
+        "x": 520,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "dv_in",
+        "type": "http in",
+        "z": "dv_tab",
+        "name": "GET /ccmdata",
+        "url": "/ccmdata",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 130,
+        "y": 160,
+        "wires": [
+            [
+                "dv_pick"
+            ]
+        ]
+    },
+    {
+        "id": "dv_pick",
+        "type": "function",
+        "z": "dv_tab",
+        "name": "pick file",
+        "func": "// pick file - folder and machine list come from CONFIG, nothing to edit here\nvar DIR = global.get('site_log_dir') || '/usr/data/program/site_log';\nfunction pad(n) { return (n < 10 ? '0' : '') + n; }\nvar d = new Date(Date.now() + 19800000);   // gateway clock is UTC, files are named in IST\nmsg.gwToday = d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate());\nmsg.gwNow = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());\nvar q = (msg.req && msg.req.query) ? msg.req.query : {};\nvar day = q.day || msg.gwToday;\nvar M = global.get('site_m') || {}, fq = String(q.f || '');       // machine list comes from the CONFIG nodes (nothing to edit here)\nif (!fq) { Object.keys(M).forEach(function (k) { if (M[k] === '' && !fq) fq = k; }); if (!fq) fq = Object.keys(M)[0] || ''; }\nif (M[fq] === undefined) { msg.statusCode = 404; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = 'Unknown machine \"' + fq + '\". Known: ' + Object.keys(M).join(', ') + ' (after a restart wait 1 min or click \"load config on deploy\")'; return [null, msg]; }\nvar sfx = M[fq];\nif (!/^\\d{8}$/.test(day)) { msg.statusCode = 400; msg.headers = {'Content-Type': 'text/plain'}; msg.payload = 'Use ?day=YYYYMMDD'; return [null, msg]; }\nvar tail = parseInt(q.tail, 10);\nif (!isFinite(tail) || tail < 0) tail = 1080;\nif (tail > 20000) tail = 20000;\nmsg.day = day;\nmsg.tail = tail;\nmsg.fname = 'raw-' + day + sfx + '.csv';\nmsg.filename = DIR + '/' + msg.fname;\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 160,
+        "wires": [
+            [
+                "dv_rd"
+            ],
+            [
+                "dv_out"
+            ]
+        ]
+    },
+    {
+        "id": "dv_rd",
+        "type": "file in",
+        "z": "dv_tab",
+        "name": "read log file",
+        "filename": "",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": true,
+        "encoding": "none",
+        "allProps": false,
+        "x": 490,
+        "y": 140,
+        "wires": [
+            [
+                "dv_trim"
+            ]
+        ]
+    },
+    {
+        "id": "dv_trim",
+        "type": "function",
+        "z": "dv_tab",
+        "name": "trim to last N rows",
+        "func": "// trim - header line + the last N data rows\nif (msg.error || typeof msg.payload !== 'string') {\n  var why = msg.error ? (msg.error.message || JSON.stringify(msg.error)) : ('payload type = ' + typeof msg.payload);\n  msg.statusCode = 404;\n  msg.headers = {'Content-Type': 'text/plain', 'Cache-Control': 'no-store'};\n  msg.payload = 'No log file for ' + msg.day + '\\nGateway time now: ' + msg.gwNow + '\\nTried to read: ' + msg.filename + '\\nReason: ' + why;\n  return msg;\n}\nvar lines = msg.payload.split('\\n'), data = [], hdr = '';\nfor (var i = 0; i < lines.length; i++) {\n  var l = lines[i];\n  if (!l) continue;\n  if (l.indexOf('time') === 0) { if (!hdr) hdr = l; } else data.push(l);\n}\nif (msg.tail > 0 && data.length > msg.tail) data = data.slice(data.length - msg.tail);\nmsg.statusCode = 200;\nmsg.headers = {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store'};\nmsg.payload = (hdr ? hdr + '\\n' : '') + data.join('\\n');\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 140,
+        "wires": [
+            [
+                "dv_out"
+            ]
+        ]
+    },
+    {
+        "id": "dv_out",
+        "type": "http response",
+        "z": "dv_tab",
+        "name": "data reply",
+        "statusCode": "",
+        "headers": {},
+        "x": 900,
+        "y": 160,
+        "wires": []
+    }
+]
