@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Furnace tap rule lab - Site A 18-23 Dec</title>
+<meta name="claude:search" content="Interactive viewer for induction furnace tap detection. It plots furnace power from 18 to 23 December against handwritten log-book taps, counts taps with an editable rule set and scores the count per furnace. Similar to a rule backtesting or replay tool for a plant gateway.">
+<style>
+:root{--bg:#fafaf8;--card:#fff;--ink:#1f2328;--mut:#6b7280;--line:#e3e3df;--blue:#2b6cb0;--grn:#1a7f4b;--red:#c0392b;--org:#d97706;--gry:#8a8f98}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:18px;margin:0 0 2px}header p{margin:0;color:var(--mut);font-size:13px}
+main{display:grid;grid-template-columns:290px 1fr;gap:14px;padding:14px 18px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+label span small{display:block;color:var(--mut);font-size:11px}
+input[type=number]{width:84px;padding:3px 5px;border:1px solid var(--line);border-radius:5px;font:inherit;text-align:right}
+.chk{justify-content:flex-start;align-items:flex-start}.chk input{margin-top:3px}
+.chk span{flex:1}
+button{font:inherit;border:1px solid var(--line);background:#f3f3ef;border-radius:6px;padding:4px 9px;cursor:pointer}
+button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+canvas{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 7px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600;font-size:12px}
+.up{color:var(--grn)}.dn{color:var(--red)}.mut{color:var(--mut)}
+tr.clk{cursor:pointer}tr.clk:hover{background:#f3f6fb}
+.tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;color:#fff}
+.t-ok{background:var(--grn)}.t-miss{background:var(--org)}.t-extra{background:var(--red)}.t-bad{background:#b7791f}.t-wd{background:var(--gry)}
+.legend span{margin-right:12px;font-size:12px;color:var(--mut)}
+.note{font-size:12px;color:var(--mut)}
+.warn{background:#fff7e6;border:1px solid #f2d58a;border-radius:8px;padding:8px 10px;font-size:12.5px}
+#tip{position:fixed;pointer-events:none;background:#1f2328;color:#fff;font-size:12px;padding:4px 7px;border-radius:5px;display:none;white-space:pre}
+</style></head><body>
+<header><h1>Furnace tap rule lab</h1>
+<p>Site A furnace gateway. Gateway data 18-23 Dec 2026 (30 s samples) against the handwritten log-book taps. Change a number or a rule on the left and every furnace is re-counted at once.</p></header>
+<main>
+<aside>
+ <div class="card"><h2>Presets</h2>
+  <div class="row" id="presets"></div>
+  <div class="note" id="presetnote"></div></div>
+ <div class="card"><h2>Tarun's rules (as deployed)</h2>
+  <label><span>Heat starts at kW<small>p_run, held 2 checks</small></span><input type="number" id="p_run" step="10"></label>
+  <label><span>Tap: power below kW<small>p_off, at the first 30 s check</small></span><input type="number" id="p_off" step="10"></label>
+  <label><span>...after at least kWh in the heat<small>e_min_heat (rule 5 gate)</small></span><input type="number" id="e_min_heat" step="500"></label>
+  <label><span>Return ratio to withdraw<small>r_full, mean kW / heat max kW</small></span><input type="number" id="r_full" step="0.01"></label>
+  <label><span>Return window, s<small>t_return</small></span><input type="number" id="t_return" step="30"></label>
+  <label><span>Tap wait limit, s<small>t_tap_max</small></span><input type="number" id="t_tap_max" step="60"></label>
+  <label><span>Meters silent = stopped, s<small>t_err</small></span><input type="number" id="t_err" step="30"></label>
+  <label><span>Drop heat with no power, s<small>t_abandon</small></span><input type="number" id="t_abandon" step="600"></label>
+ </div>
+ <div class="card"><h2>Ideas to test (not deployed)</h2>
+  <label class="chk"><input type="checkbox" id="fail_restart"><span>A. Failed restart<small>Power returns, then drops again inside the window: keep waiting for the real restart instead of judging the failed one.</small></span></label>
+  <label class="chk"><input type="checkbox" id="hold_stop"><span>B. Power cut while tapping<small>Meters go silent with a tap pending: keep the tap pending instead of counting it.</small></span></label>
+  <label class="chk"><input type="checkbox" id="skip_first"><span>C. Skip first restart sample<small>The first sample after power returns is mid-ramp; leave it out of the return ratio.</small></span></label>
+  <label class="chk"><input type="checkbox" id="min_gap_on"><span>D. Minimum gap between counts<small>Ignore a new count if one was confirmed less than this many minutes ago.</small></span><input type="number" id="min_gap" step="10" style="width:60px"></label>
+ </div>
+ <div class="card warn"><b>Read this first.</b> The deployed numbers were chosen with 18-21 Dec in view, so only 22-23 Dec is a fair test of them. Any idea tuned on these same days shows a better score but is not proof. The page counts at 30 s steps; the gateway counts at the same 30 s, but its ramp-sample timing can shift a result near the 0.90 ratio.</div>
+</aside>
+<section>
+ <div class="card">
+  <div class="row"><b>Furnace</b><span id="fbtns"></span><span style="flex:1"></span>
+   <b>Window</b><span id="wbtns"></span></div>
+  <div class="legend"><span><b style="color:var(--grn)">|</b> log-book tap</span><span><b style="color:var(--blue)">&#9660;</b> counted, matches book</span><span><b style="color:var(--red)">&#9660;</b> counted, no book tap near</span><span><b style="color:var(--org)">&#9679;</b> book tap not counted</span><span><b style="color:var(--gry)">&#10005;</b> tap withdrawn by rule 4</span><span class="mut">grey band = meters silent</span></div>
+  <canvas id="main" height="300"></canvas>
+  <div class="note" style="margin:6px 0 2px">Whole period (click or drag to move the window)</div>
+  <canvas id="ov" height="70"></canvas>
+ </div>
+ <div class="card"><h2>Score, 18 Dec 06:00 to 23 Dec 23:30 (F4 to 21 Dec 23:30, no F4 readings after)</h2>
+  <table id="score"></table>
+  <div class="note" style="margin-top:6px">A count matches a book tap if it is within 20 min. "Mistimed" = matched but more than 15 min off. A count with the arrow in the last column changed against the deployed rule.</div></div>
+ <div class="card"><h2 id="evh">Taps for this furnace</h2>
+  <div class="note">Click a row to jump to it. Book times are what the operators wrote; the count time is when power dropped.</div>
+  <table id="evt"></table></div>
+</section></main>
+<div id="tip"></div>
+<script>
+let DATA=null,N=0;
+const STEP=30000,T0=Date.parse('2026-12-18T00:00:00Z');
+const fmt=ms=>{const d=new Date(ms);return d.toISOString().slice(5,16).replace('T',' ')};
+const slotOf=s=>Math.round((Date.parse(s.replace(' ','T')+':00Z')-T0)/STEP);
+const FUR=['F1','F2','F3','F4'];
+const BASE={p_run:500,p_off:100,e_min_heat:7000,r_full:0.9,t_return:180,t_on_confirm:25,t_idle_confirm:25,t_tap_max:900,t_err:120,t_abandon:21600,fail_restart:false,hold_stop:false,skip_first:false,min_gap_on:false,min_gap:30};
+const PRESETS=[
+ ['Deployed (rule 3 + 4)',{}, 'What runs on all four furnaces since 23 Dec 16:34.'],
+ ['p_off 250',{p_off:250}, 'Catches a tap that only falls to about 190 kW (F2 21 Dec 16:10).'],
+ ['A: failed restart',{fail_restart:true}, 'Wait for the real restart after a failed one.'],
+ ['B: power cut',{hold_stop:true}, 'Do not count a tap when the meters went silent.'],
+ ['C: skip first sample',{skip_first:true}, 'Leave the mid-ramp sample out of the ratio.'],
+ ['A+B+C, p_off 250',{p_off:250,fail_restart:true,hold_stop:true,skip_first:true}, 'All ideas together.']
+];
+let P=Object.assign({},BASE),cur='F1',win=24*3600e3/STEP*0+ (24*120),vstart=0,sel=null;
+const STOPPED=0,IDLE=1,CHARGING=2,TAPPING=3;
+function engine(F,c){
+  const kw=DATA.F[F].kw,ac=DATA.F[F].acc;
+  const trace=new Uint8Array(N),hk=new Float32Array(N),silent=new Uint8Array(N);const ev=[];
+  let st=fresh(),lastCount=-1e18;
+  const secs=(a,b)=>(a-b)/1000;
+  function closeHeat(t,kwhEnd,how){const rec={start:st.heat_start,end:t,kwh:(kwhEnd!==null&&st.heat_kwh0!==null)?kwhEnd-st.heat_kwh0:null};st.heat_open=false;
+    if(how==='tap'){st.pending={rec:rec,start:st.heat_start,kwh0:st.heat_kwh0,max_kw:st.heat_max_kw,tap_start:t};return[]}return[{e:'HEAT',d:rec}]}
+  function releasePending(){if(!st.pending)return[];const p=st.pending;st.pending=null;st.ret_from=null;return[{e:'HEAT',d:p.rec}]}
+  function returnCheck(){const p=st.pending;st.pending=null;st.ret_from=null;if(!p)return[];
+    const ratio=(st.ret_n&&p.max_kw)?(st.ret_sum/st.ret_n)/p.max_kw:0;
+    if(ratio>=c.r_full){st.heat_open=true;st.heat_start=p.start;st.heat_kwh0=p.kwh0;st.heat_max_kw=p.max_kw;return[{e:'WD',d:{ratio:ratio,t:p.tap_start}}]}
+    return[{e:'HEAT',d:p.rec,ratio:ratio}]}
+  function step(t,kwv,kwh,ok){let e=[];
+    if(st.heat_open&&st.last_on!==null&&secs(t,st.last_on)>=c.t_abandon)e=e.concat(closeHeat(st.last_on,st.last_kwh,'abandoned'));
+    if(!ok){if(st.err_since===null)st.err_since=t;
+      if(c.hold_stop&&st.pending&&secs(t,st.err_since)>=c.t_abandon)e=e.concat(releasePending());
+      if(st.state!==STOPPED&&secs(t,st.err_since)>=c.t_err){if(st.state===TAPPING&&!c.hold_stop)e=e.concat(releasePending());
+        st.state=STOPPED;st.low_since=null;st.off_since=null;st.on_since=null;st.tap_start=null}
+      return e}
+    st.err_since=null;
+    if(st.state===STOPPED){if(c.hold_stop&&st.pending){st.state=TAPPING;st.tap_start=t}else st.state=IDLE}
+    if(kwh!==null)st.last_kwh=kwh;
+    if(kwv>=c.p_run){st.low_since=null;st.off_since=null;
+      if(st.on_since===null){st.on_since=t;st.on_first_kw=kwv}
+      if(st.heat_open){st.last_on=t;if(st.state===CHARGING)st.heat_max_kw=Math.max(st.heat_max_kw,kwv)}
+      if((st.state===IDLE||st.state===TAPPING)&&secs(t,st.on_since)>=c.t_on_confirm){
+        if(st.state===TAPPING){if(st.pending){st.ret_from=st.on_since;st.ret_sum=c.skip_first?0:st.on_first_kw;st.ret_n=c.skip_first?0:1}st.tap_start=null}
+        if(!st.heat_open){st.heat_open=true;st.heat_start=st.on_since;st.heat_kwh0=kwh;st.heat_max_kw=kwv;st.last_on=t}
+        st.state=CHARGING}
+      if(st.ret_from!==null){st.ret_sum+=kwv;st.ret_n+=1;if(secs(t,st.ret_from)>=c.t_return)e=e.concat(returnCheck())}
+      return e}
+    if(st.ret_from!==null&&st.ret_n>=2){
+      if(c.fail_restart){st.ret_from=null;st.state=TAPPING;st.tap_start=st.pending.tap_start}else e=e.concat(returnCheck())}
+    st.on_since=null;
+    if(st.low_since===null)st.low_since=t;
+    if(kwv<c.p_off){if(st.off_since===null)st.off_since=t}else st.off_since=null;
+    const hkwh=(st.heat_open&&kwh!==null&&st.heat_kwh0!==null)?kwh-st.heat_kwh0:0;
+    if(st.heat_open&&(st.state===CHARGING||st.state===IDLE)&&st.off_since!==null&&hkwh>=c.e_min_heat){
+      e=e.concat(closeHeat(st.off_since,kwh,'tap'));st.tap_start=st.off_since;st.state=TAPPING}
+    else if(st.state===CHARGING&&secs(t,st.low_since)>=c.t_idle_confirm)st.state=IDLE;
+    else if(st.state===TAPPING&&secs(t,st.tap_start)>=c.t_tap_max){e=e.concat(releasePending());st.tap_start=null;st.state=IDLE}
+    return e}
+  function fresh(){return{state:IDLE,heat_open:false,heat_start:null,heat_kwh0:null,heat_max_kw:0,low_since:null,off_since:null,on_since:null,on_first_kw:0,last_on:null,err_since:null,tap_start:null,last_kwh:null,pending:null,ret_sum:0,ret_n:0,ret_from:null}}
+  for(let i=0;i<N;i++){const t=i*STEP,ok=kw[i]>=0;silent[i]=ok?0:1;
+    const out=step(t,ok?kw[i]:0,ac[i],ok);
+    for(const o of out){
+      if(o.e==='HEAT'){
+        if(c.min_gap_on&&(o.d.end-lastCount)<c.min_gap*60000)continue;
+        lastCount=o.d.end;ev.push({type:'count',t:T0+o.d.end,conf:T0+t,kwh:o.d.kwh,start:o.d.start===null?null:T0+o.d.start,ratio:o.ratio})}
+      else if(o.e==='WD')ev.push({type:'wd',t:T0+o.d.t,conf:T0+t,ratio:o.d.ratio})}
+    trace[i]=st.state;hk[i]=(st.heat_open&&st.heat_kwh0!==null)?ac[i]-st.heat_kwh0:0}
+  return{ev,trace,hk,silent}}
+function scoreF(F,ev){
+  const lo=Date.parse('2026-12-18T06:00:00Z'),hi=F==='F4'?Date.parse('2026-12-21T23:30:00Z'):Date.parse('2026-12-23T23:30:00Z');
+  const bs=DATA.book[F].map(s=>Date.parse(s.replace(' ','T')+':00Z')).filter(b=>b>=lo&&b<=hi).sort((a,b)=>a-b);
+  const hs=ev.filter(e=>e.type==='count'&&e.t>=lo&&e.t<=hi);const used=new Set(),rows=[];let miss=0,bad=0,matched=0;
+  for(const b of bs){let best=-1,bd=1e18;hs.forEach((h,i)=>{const d=Math.abs(h.t-b);if(d<=20*60000&&!used.has(i)&&d<bd){bd=d;best=i}});
+    if(best>=0){used.add(best);matched++;const isbad=bd>15*60000;if(isbad)bad++;rows.push({b:b,h:hs[best],tag:isbad?'bad':'ok'})}else{miss++;rows.push({b:b,h:null,tag:'miss'})}}
+  hs.forEach((h,i)=>{if(!used.has(i))rows.push({b:null,h:h,tag:'extra'})});
+  rows.sort((x,y)=>((x.b||x.h.t)-(y.b||y.h.t)));
+  return{book:bs.length,counted:hs.length,matched,miss,extra:hs.length-used.size,bad,rows,lo,hi}}
+let R={},BASER={};
+function runAll(c){const o={};for(const F of FUR){const e=engine(F,c);o[F]={e,s:scoreF(F,e.ev)}}return o}
+function recompute(){R=runAll(P);drawAll();renderScore();renderEvents()}
+// ---------- UI
+function bindInputs(){for(const k of Object.keys(BASE)){const el=document.getElementById(k);if(!el)continue;
+  if(el.type==='checkbox'){el.onchange=()=>{P[k]=el.checked;presetMark(-1);recompute()}}
+  else el.oninput=()=>{const v=parseFloat(el.value);if(isFinite(v)){P[k]=v;presetMark(-1);recompute()}}}}
+function syncInputs(){for(const k of Object.keys(BASE)){const el=document.getElementById(k);if(!el)continue;if(el.type==='checkbox')el.checked=!!P[k];else el.value=P[k]}}
+function presetMark(i){document.querySelectorAll('#presets button').forEach((b,j)=>b.classList.toggle('on',j===i));
+  document.getElementById('presetnote').textContent=i>=0?PRESETS[i][2]:'Custom settings.'}
+PRESETS.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{P=Object.assign({},BASE,p[1]);syncInputs();presetMark(i);recompute()};document.getElementById('presets').appendChild(b)});
+FUR.forEach(F=>{const b=document.createElement('button');b.textContent=F;b.dataset.f=F;b.onclick=()=>{cur=F;sel=null;markBtns();drawAll();renderEvents()};document.getElementById('fbtns').appendChild(b)});
+[['3 h',3],['6 h',6],['12 h',12],['1 day',24],['All 6 days',144]].forEach(([l,h])=>{const b=document.createElement('button');b.textContent=l;b.dataset.h=h;b.onclick=()=>{const mid=vstart+win/2;win=h*120;vstart=Math.max(0,Math.min(N-win,Math.round(mid-win/2)));markBtns();drawAll()};document.getElementById('wbtns').appendChild(b)});
+function markBtns(){document.querySelectorAll('#fbtns button').forEach(b=>b.classList.toggle('on',b.dataset.f===cur));document.querySelectorAll('#wbtns button').forEach(b=>b.classList.toggle('on',+b.dataset.h*120===win))}
+// ---------- chart
+const cv=document.getElementById('main'),ov=document.getElementById('ov'),tip=document.getElementById('tip');
+function setup(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(+c.getAttribute('height')*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return{g,w:r.width,h:+c.getAttribute('height')}}
+function drawMain(){const{g,w,h}=setup(cv);g.clearRect(0,0,w,h);const L=44,Rm=8,T=18,B=22,pw=w-L-Rm,ph=h-T-B;
+  const kw=DATA.F[cur].kw,r=R[cur],i0=vstart,i1=Math.min(N,vstart+win);const ymax=5000;
+  const X=i=>L+(i-i0)/(i1-i0)*pw,Y=v=>T+ph-Math.max(0,Math.min(ymax,v))/ymax*ph;
+  g.font='11px system-ui';g.fillStyle='#6b7280';g.strokeStyle='#ececE8';g.lineWidth=1;
+  for(let v=0;v<=ymax;v+=1000){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-Rm,Y(v));g.stroke();g.fillText(v/1000+' MW',4,Y(v)+4)}
+  const span=(i1-i0)*STEP/3600e3;const hstep=span<=4?0.5:span<=8?1:span<=16?2:span<=30?3:12;
+  for(let t=Math.ceil(i0*STEP/3600e3/hstep)*hstep;t*3600e3/STEP<=i1;t+=hstep){const i=t*3600e3/STEP,x=X(i);g.strokeStyle='#ececE8';g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();
+    const d=new Date(T0+t*3600e3);const hh=d.getUTCHours();g.fillStyle='#6b7280';g.fillText(hh===0&&hstep<=12?d.toISOString().slice(5,10)+' 00:00':String(hh).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'),x-14,h-6)}
+  // silent bands
+  g.fillStyle='rgba(120,125,135,.15)';let s=-1;for(let i=i0;i<=i1;i++){const sl=i<N&&r.e.silent[i];if(sl&&s<0)s=i;if((!sl||i===i1)&&s>=0){g.fillRect(X(s),T,Math.max(1,X(i)-X(s)),ph);s=-1}}
+  // heat open shading
+  g.fillStyle='rgba(43,108,176,.06)';s=-1;for(let i=i0;i<=i1;i++){const o=i<N&&r.e.hk[i]>0;if(o&&s<0)s=i;if((!o||i===i1)&&s>=0){g.fillRect(X(s),T,Math.max(1,X(i)-X(s)),ph);s=-1}}
+  // p_off and p_run lines
+  g.setLineDash([4,4]);g.strokeStyle='rgba(192,57,43,.45)';g.beginPath();g.moveTo(L,Y(P.p_off));g.lineTo(w-Rm,Y(P.p_off));g.stroke();
+  g.strokeStyle='rgba(26,127,75,.45)';g.beginPath();g.moveTo(L,Y(P.p_run));g.lineTo(w-Rm,Y(P.p_run));g.stroke();g.setLineDash([]);
+  // kw line
+  g.strokeStyle='#2b6cb0';g.lineWidth=1.2;g.beginPath();let pen=false;const step=Math.max(1,Math.floor((i1-i0)/pw));
+  for(let i=i0;i<i1;i+=step){let m=-1;for(let j=i;j<Math.min(i+step,i1);j++)if(kw[j]>m)m=kw[j];if(m<0){pen=false;continue}const x=X(i),y=Y(m);if(!pen){g.moveTo(x,y);pen=true}else g.lineTo(x,y)}g.stroke();
+  // book taps
+  const lo=r.s.lo,rows=r.s.rows;
+  DATA.book[cur].forEach(b=>{const i=(Date.parse(b.replace(' ','T')+':00Z')-T0)/STEP;if(i<i0||i>i1)return;g.strokeStyle='rgba(26,127,75,.8)';g.lineWidth=1.5;g.setLineDash([2,3]);g.beginPath();g.moveTo(X(i),T);g.lineTo(X(i),T+ph);g.stroke();g.setLineDash([])});
+  // outcomes
+  rows.forEach(rw=>{if(rw.b!==null&&!rw.h){const i=(rw.b-T0)/STEP;if(i>=i0&&i<=i1){g.fillStyle='#d97706';g.beginPath();g.arc(X(i),T+ph-8,5,0,7);g.fill()}}
+    if(rw.h){const i=(rw.h.t-T0)/STEP;if(i>=i0&&i<=i1){g.fillStyle=rw.tag==='extra'?'#c0392b':'#2b6cb0';const x=X(i);g.beginPath();g.moveTo(x-6,T-4);g.lineTo(x+6,T-4);g.lineTo(x,T+8);g.fill()}}});
+  r.e.ev.filter(e=>e.type==='wd').forEach(e=>{const i=(e.t-T0)/STEP;if(i>=i0&&i<=i1){const x=X(i);g.strokeStyle='#8a8f98';g.lineWidth=2;g.beginPath();g.moveTo(x-5,T+2);g.lineTo(x+5,T+12);g.moveTo(x+5,T+2);g.lineTo(x-5,T+12);g.stroke()}});
+  if(sel){const i=(sel-T0)/STEP;if(i>=i0&&i<=i1){g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(X(i)-9,T-8,18,ph+8)}}
+  cv._m={L,pw,i0,i1,T,ph,Y}}
+function drawOv(){const{g,w,h}=setup(ov);g.clearRect(0,0,w,h);const kw=DATA.F[cur].kw,r=R[cur];const Lm=44,Rm=8,pw=w-Lm-Rm;const X=i=>Lm+i/N*pw,Y=v=>h-14-Math.max(0,v)/5000*(h-20);
+  g.strokeStyle='#9bb7d9';g.beginPath();let pen=false;const step=Math.max(1,Math.floor(N/pw));
+  for(let i=0;i<N;i+=step){let m=-1;for(let j=i;j<Math.min(i+step,N);j++)if(kw[j]>m)m=kw[j];if(m<0){pen=false;continue}if(!pen){g.moveTo(X(i),Y(m));pen=true}else g.lineTo(X(i),Y(m))}g.stroke();
+  g.fillStyle='#6b7280';g.font='11px system-ui';for(let d=0;d<6;d++){const x=X(d*2880);g.strokeStyle='#ddd';g.beginPath();g.moveTo(x,0);g.lineTo(x,h-14);g.stroke();g.fillText(new Date(T0+d*864e5).toISOString().slice(5,10),x+3,h-3)}
+  r.s.rows.forEach(rw=>{if(rw.tag==='miss'||rw.tag==='extra'||rw.tag==='bad'){const t=rw.b||rw.h.t,x=X((t-T0)/STEP);g.fillStyle=rw.tag==='miss'?'#d97706':'#c0392b';g.fillRect(x-1,2,3,8)}});
+  g.fillStyle='rgba(43,108,176,.18)';g.strokeStyle='#2b6cb0';g.fillRect(X(vstart),0,X(vstart+win)-X(vstart),h-14);g.strokeRect(X(vstart),0,X(vstart+win)-X(vstart),h-14);ov._m={Lm,pw}}
+function drawAll(){markBtns();drawMain();drawOv()}
+ov.addEventListener('mousedown',e=>{const mv=ev=>{const r=ov.getBoundingClientRect(),m=ov._m,i=Math.round((ev.clientX-r.left-m.Lm)/m.pw*N);vstart=Math.max(0,Math.min(N-win,Math.round(i-win/2)));drawAll()};mv(e);const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up)};addEventListener('mousemove',mv);addEventListener('mouseup',up)});
+cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),m=cv._m;if(!m)return;const i=Math.round(m.i0+(e.clientX-r.left-m.L)/m.pw*(m.i1-m.i0));if(i<0||i>=N||e.clientX-r.left<m.L){tip.style.display='none';return}
+  const E=R[cur].e,kw=DATA.F[cur].kw[i];tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px';
+  tip.textContent=fmt(T0+i*STEP)+'\n'+(kw<0?'meters silent':kw+' kW')+'\nstate '+'SICT'[E.trace[i]]+(E.hk[i]>0?'  heat '+Math.round(E.hk[i])+' kWh':'')});
+cv.addEventListener('mouseleave',()=>tip.style.display='none');
+addEventListener('resize',drawAll);
+// ---------- tables
+function renderScore(){const t=document.getElementById('score');if(!BASER.F1)BASER=runAll(BASE);
+  let h='<tr><th>Furnace</th><th>Book taps</th><th>Counted</th><th>Matched</th><th>Missed</th><th>Extra</th><th>Mistimed</th><th>vs deployed</th></tr>';const tot={book:0,counted:0,matched:0,miss:0,extra:0,bad:0};
+  FUR.forEach(F=>{const s=R[F].s,b=BASER[F].s;for(const k in tot)tot[k]+=s[k];
+    const d=(s.matched-s.bad)-(b.matched-b.bad),ch=(s.miss!==b.miss||s.extra!==b.extra||s.bad!==b.bad||s.counted!==b.counted);
+    h+='<tr><td>'+F+'</td><td>'+s.book+'</td><td>'+s.counted+'</td><td>'+s.matched+'</td><td>'+s.miss+'</td><td>'+s.extra+'</td><td>'+s.bad+'</td><td>'+(ch?(d>0?'<span class="up">&#9650; '+d+' right</span>':d<0?'<span class="dn">&#9660; '+(-d)+' right</span>':'changed, same right'):'<span class="mut">same</span>')+'</td></tr>'});
+  const bt={miss:0,extra:0,bad:0,matched:0};FUR.forEach(F=>{const b=BASER[F].s;bt.matched+=b.matched;bt.bad+=b.bad});
+  const dd=(tot.matched-tot.bad)-(bt.matched-bt.bad);
+  h+='<tr style="font-weight:600"><td>All</td><td>'+tot.book+'</td><td>'+tot.counted+'</td><td>'+tot.matched+'</td><td>'+tot.miss+'</td><td>'+tot.extra+'</td><td>'+tot.bad+'</td><td>'+(dd>0?'<span class="up">&#9650; '+dd+'</span>':dd<0?'<span class="dn">&#9660; '+(-dd)+'</span>':'<span class="mut">same</span>')+'</td></tr>';
+  t.innerHTML=h}
+const TAGN={ok:['ok','t-ok','matched'],bad:['mistimed','t-bad','mistimed'],miss:['missed','t-miss','missed'],extra:['extra','t-extra','no book tap']};
+function renderEvents(){document.getElementById('evh').textContent='Taps for '+cur+' (book vs counted)';const rows=R[cur].s.rows;
+  let h='<tr><th>Book tap</th><th>Counted at</th><th>Heat kWh</th><th>Result</th></tr>';
+  rows.forEach((rw,i)=>{const t=rw.b||rw.h.t;h+='<tr class="clk" data-t="'+t+'"><td>'+(rw.b?fmt(rw.b):'-')+'</td><td>'+(rw.h?fmt(rw.h.t):'-')+'</td><td>'+(rw.h&&rw.h.kwh!=null?Math.round(rw.h.kwh).toLocaleString():'-')+'</td><td><span class="tag '+TAGN[rw.tag][1]+'">'+TAGN[rw.tag][0]+'</span></td></tr>'});
+  const wd=R[cur].e.ev.filter(e=>e.type==='wd');wd.forEach(e=>{h+='<tr class="clk" data-t="'+e.t+'"><td>-</td><td>'+fmt(e.t)+'</td><td>-</td><td><span class="tag t-wd">withdrawn, ratio '+e.ratio.toFixed(2)+'</span></td></tr>'});
+  const tb=document.getElementById('evt');tb.innerHTML=h;
+  tb.querySelectorAll('tr.clk').forEach(tr=>tr.onclick=()=>{const t=+tr.dataset.t;sel=t;win=6*120;vstart=Math.max(0,Math.min(N-win,Math.round((t-T0)/STEP-win/2)));drawAll();window.scrollTo({top:0,behavior:'smooth'})})}
+syncInputs();bindInputs();document.getElementById('min_gap').oninput=e=>{P.min_gap=parseFloat(e.target.value)||0;recompute()};
+fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;N=d.F.F1.kw.length;presetMark(0);markBtns();BASER=runAll(BASE);recompute()}).catch(e=>{document.querySelector('header p').textContent='Could not load data.json: '+e});
+</script></body></html>
