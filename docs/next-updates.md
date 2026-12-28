@@ -2,6 +2,9 @@
 
 Status as of 28 Dec 2026: all of this is planned. Nothing here is built or tested yet. When an item is done, move it to the README or DEPLOYED.md and say where it was tested (PC simulation or the gateway).
 
+## 0. Export the current furnace flow
+The furnace gateway was moved to the v3 CALC on 28 Dec 2026 (per Pratik), but the only export in `flows/` is from 22 Dec. Export it from the gateway, add it with the placeholders, then update DEPLOYED.md. The furnace `extra_tags` setting and the merge node's key list are still to be changed on site.
+
 ## 1. Versioning, per machine type
 Machines are different kinds of equipment (furnace, CCM, line, and so on), so one flow does not fit all and each machine type has its own CALC with its own version. Apart from CONFIG and CALC, the flow is mostly the same everywhere; the only other changes are small ones such as the HTML pages.
 
