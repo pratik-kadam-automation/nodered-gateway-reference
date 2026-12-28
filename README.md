@@ -23,6 +23,7 @@ Certificate and key contents are never stored here.
 | `standard/v4/` | Node-RED standard v4: the generic base flow for new sites, with its README. Tested in Node-RED 2.2.3 on Node.js 12 on a PC, not on an M300 or any gateway yet. |
 | `sites/` | One folder per site with the current flow and a suggested v4 update. |
 | `docs/m300-exec-commands.md`, `tools/command-runner.json` | Shell commands through the exec node (no SSH on the M300), and a small tab to run them |
+| `docs/next-updates.md` | To-do list: versioning per machine type, health block, sample-data tests, CCM reset merge. Planned only, nothing tested. |
 | `DEPLOYED.md` | What is actually running on each gateway, and what was checked. |
 
 ## Before anything else: get the gateway's versions
