@@ -1,5 +1,5 @@
 // CCM HMI reset test with simulated PLC replies (PC only). Run from the repo root: node tools/ccm-reset-test/test.js (Node.js 12)
-const nodes=require('../../flows/site-a-ccm_GW_SITE_001_000002_2026-12-29_rebuilt.json').filter(n=>['c20a50a74242c23d','51807502c159a55b','4386b626ce241aa9','ba65e08441ddea8b','cda94ae653117166'].indexOf(n.id)>=0);
+const nodes=require('../../flows/site-a-ccm_GW_SITE_001_000002_2026-12-29_v1.0.json').filter(n=>['c20a50a74242c23d','51807502c159a55b','4386b626ce241aa9','ba65e08441ddea8b','cda94ae653117166'].indexOf(n.id)>=0);
 const F={}; nodes.forEach(n=>F[n.id]=new Function('msg','flow','node','global','Buffer',n.func));
 const store=()=>{const m={};return{get:k=>m[k],set:(k,v)=>{m[k]=v}}};
 const flow=store(),glob=store(),node={warn:console.log,status(){},send(){}};

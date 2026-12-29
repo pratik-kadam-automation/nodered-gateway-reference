@@ -340,7 +340,7 @@
         "type": "function",
         "z": "702c76e3727be349",
         "name": "gate (default OFF)",
-        "func": "// GATE - hands the message to the MQTT tab or drops it. After a restart it follows CONFIG mqtt_on; the buttons override until the next restart.\n// Also keeps a copy for the display-only merged view. While MQTT is OFF the heat counter (pend) is cleared, so ENABLE never sends old heats as one jump.\nif (msg.topic === '__ctl__') { flow.set('mqtt', msg.payload === 'on'); }\nvar on = flow.get('mqtt');\nif (on === undefined) on = (flow.get('cfg') || {}).mqtt_on === true;\nnode.status({ fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF' });\nvar S = flow.get('S');\nif (msg.topic === '__ctl__') { if (S && S.pend) { S.pend = 0; flow.set('S', S); } return null; }\nvar d = msg.payload && msg.payload.data;\nif (d) { var lastm = global.get('site_last') || {}; lastm[msg._m || msg._ord] = { t: Date.now(), o: msg._ord || 0, ks: msg._ks || Object.keys(d), d: d }; global.set('site_last', lastm); }\nif (!on) { if (S && S.pend) { S.pend = 0; flow.set('S', S); } return null; }\nif (S && S.pend && msg._bc) { S.pend = Math.max(0, S.pend - msg._bc); flow.set('S', S); }   // heats handed over, clear them\ndelete msg._bc;\nif (msg._hold && S && S[msg._hold]) { S[msg._hold].hold = null; flow.set('S', S); }   // held values handed over\ndelete msg._hold;\nvar q = global.get('site_q') || [];\nq.push(msg); if (q.length > 200) q.shift();            // the MQTT tab empties this list every 30 s\nglobal.set('site_q', q);\nreturn null;",
+        "func": "// GATE - hands the message to the MQTT tab or drops it. After a restart it follows CONFIG mqtt_on; the buttons override until the next restart.\n// Also keeps a copy for the display-only merged view. While MQTT is OFF the heat counter (pend) is cleared, so ENABLE never sends old heats as one jump.\nif (msg.topic === '__ctl__') { flow.set('mqtt', msg.payload === 'on'); flow.set('off_at', msg.payload === 'on' ? 0 : Date.now()); }\nvar h = (flow.get('cfg') || {}).auto_on_h || 0, off = flow.get('off_at') || 0;\nif (h && off && Date.now() - off >= h * 3600000) { flow.set('mqtt', true); flow.set('off_at', 0); }\nvar on = flow.get('mqtt');\nif (on === undefined) on = (flow.get('cfg') || {}).mqtt_on === true;\nnode.status({ fill: on ? 'green' : 'red', shape: on ? 'dot' : 'ring', text: on ? 'MQTT ON' : 'MQTT OFF' });\nvar S = flow.get('S');\nif (msg.topic === '__ctl__') { if (S && S.pend) { S.pend = 0; flow.set('S', S); } return null; }\nvar d = msg.payload && msg.payload.data;\nif (d) { var lastm = global.get('site_last') || {}; lastm[msg._m || msg._ord] = { t: Date.now(), o: msg._ord || 0, ks: msg._ks || Object.keys(d), d: d }; global.set('site_last', lastm); }\nif (!on) { if (S && S.pend) { S.pend = 0; flow.set('S', S); } return null; }\nif (S && S.pend && msg._bc) { S.pend = Math.max(0, S.pend - msg._bc); flow.set('S', S); }   // heats handed over, clear them\ndelete msg._bc;\nif (msg._hold && S && S[msg._hold]) { S[msg._hold].hold = null; flow.set('S', S); }   // held values handed over\ndelete msg._hold;\nvar q = global.get('site_q') || [];\nq.push(msg); if (q.length > 200) q.shift();            // the MQTT tab empties this list every 30 s\nglobal.set('site_q', q);\nreturn null;",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -403,111 +403,6 @@
         "wires": [
             []
         ]
-    },
-    {
-        "id": "620a7d597c7ffcd8",
-        "type": "inject",
-        "z": "702c76e3727be349",
-        "name": "send heartbeat (test)",
-        "props": [
-            {
-                "p": "payload"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "",
-        "payloadType": "date",
-        "x": 110,
-        "y": 760,
-        "wires": [
-            [
-                "778ba1a4420cf32c"
-            ]
-        ]
-    },
-    {
-        "id": "778ba1a4420cf32c",
-        "type": "function",
-        "z": "702c76e3727be349",
-        "name": "heartbeat message",
-        "func": "const cfg = global.get('cfg'), S = flow.get('S');\nif (!cfg || !S) { return null; }\nconst gwId = cfg.GW || 'GW_SITE_001_000002';\nconst outs = cfg.PLCS.map(p => {\n    const data = {};\n    data[p.pre + 'Plc_online'] = S[p.id].online ? 1 : 0;\n    return {\n        strand: p.id,\n        topic: 'HyperGrid/' + cfg.DEPLOY + '/' + gwId + '/data',\n        payload: {\n            deployment_id: cfg.DEPLOY,\n            gateway_id: gwId,\n            machine_id: p.mc || p.gw,\n            event: 'heartbeat',\n            timestamp: new Date().toISOString(),\n            data: data\n        }\n    };\n});\nreturn [outs];",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 330,
-        "y": 760,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "d4966c7699ecd6df",
-        "type": "inject",
-        "z": "702c76e3727be349",
-        "name": "every 30 s",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "30",
-        "crontab": "",
-        "once": true,
-        "onceDelay": "20",
-        "topic": "__show__",
-        "payload": "",
-        "payloadType": "date",
-        "x": 650,
-        "y": 660,
-        "wires": [
-            [
-                "2ca365c7fbdc580b"
-            ]
-        ]
-    },
-    {
-        "id": "2ca365c7fbdc580b",
-        "type": "function",
-        "z": "702c76e3727be349",
-        "name": "ALL STRANDS (display only)",
-        "func": "// ALL MACHINES (display only) - what the merged message looks like right now, even while MQTT is OFF. Sends nothing.\nvar S = global.get('site_last') || {}, now = Date.now(), all = {}, missing = [], n = 0;\nObject.keys(S).sort(function (a, b) { return S[a].o - S[b].o; }).forEach(function (id) {\n  var e = S[id];\n  if (now - e.t <= 75000) { n++; e.ks.forEach(function (k) { if (e.d[k] !== undefined) all[k] = e.d[k]; }); }\n  else missing.push(id);\n});\nnode.status({fill: missing.length ? 'yellow' : 'green', shape: 'dot', text: missing.length ? 'no data: ' + missing.join(' ') : 'all ' + n + ' machines'});\nreturn {payload: all, missing: missing};",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 920,
-        "y": 700,
-        "wires": [
-            [
-                "cb40b40ea53fed18"
-            ]
-        ]
-    },
-    {
-        "id": "cb40b40ea53fed18",
-        "type": "debug",
-        "z": "702c76e3727be349",
-        "name": "what would be sent",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "x": 1150,
-        "y": 660,
-        "wires": []
     },
     {
         "id": "f6168d23e0f68bde",

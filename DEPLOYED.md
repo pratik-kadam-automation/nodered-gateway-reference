@@ -17,7 +17,7 @@ Only write what was seen on the gateway. Anything not checked says "not checked"
 - Flow: `flows/site-a-ccm_GW_SITE_001_000002_2026-12-22.json`, exported by Pratik on 22 Dec 2026. One CCM tab (two strands, one message per strand with machine_id), viewer `/ccmview`. This is NOT the v4 standard.
 - MQTT monitor: `addons/mqtt-monitor/import/site-a-ccm-mqtt-monitor.json` built and tested 22 Dec 2026. Not deployed yet.
 - 29 Dec 2026: full deploy at 12:20 IST (trimmed JSON, HMI reset merge, version labels, MQTT auto back on). Seen: one S1 message with the new key list. Not checked: S2, a real HMI reset.
-- `flows/site-a-ccm_GW_SITE_001_000002_2026-12-29_rebuilt.json` is NOT a gateway export: it is the export taken before the change plus the node code entered on the gateway that day. Replace it with a real export.
+- Gateway exports: `..._2026-12-29_v0.0.json` (before the change) and `..._2026-12-29_v1.0.json` (after, exported 12:33 IST). v1.0 also drops the unused heartbeat test and the display-only ALL STRANDS nodes.
 
 ## Not checked on any M300
 - Writing to `/usr/data/program/site_queue`, free flash on the CCM gateway, BusyBox `find`/`du` in the hourly cleanup.
