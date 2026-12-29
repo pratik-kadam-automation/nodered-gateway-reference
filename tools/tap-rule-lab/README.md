@@ -1,5 +1,7 @@
 # Tap rule lab
 
+> **Note, 29 Dec 2026: this copy is out of date.** It is the first version of the lab. A newer version exists outside this repo (kept private because it uses real site names) and will be updated from there, not from here. What this copy lacks: the corrected log-book list (this copy has 122 book taps, the corrected list has 126; the numbers below are for the old list), the v3 tap rule (two-part return check, plant power cut), and the later additions (CALC text box, sensitivity table, error and day tables, scatter and zoom views). Nothing here has been updated to match yet.
+
 A single-page viewer to test furnace tap rules against gateway data and the handwritten log book. Open `index.html` through any web server (it loads `data.json` with fetch, so opening the file directly from disk will not work), for example `python3 -m http.server` in this folder.
 
 What it does
