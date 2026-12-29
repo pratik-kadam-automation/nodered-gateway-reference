@@ -5,7 +5,7 @@ Status as of 29 Dec 2026 (see the table). Items not marked there are planned onl
 ## Status for CCM, 29 Dec 2026
 | Item | State | Tested where |
 |---|---|---|
-| Versioning | Partly. CONFIG has `CORE_VERSION` 1.0 and `CALC_VERSION` ccm-1.0, shown only under the CONFIG node. Not on a gateway page or `/state`. Furnace flow: none. | Code run on PC, Node.js 12 |
+| Versioning | Partly. CONFIG has `CORE_VERSION` 1.0 and `CALC_VERSION` ccm-1.0, shown only under the CONFIG node. Not on a gateway page or `/state`. Furnace flow: none on the gateway; edits prepared 29 Dec (section 1). | Code run on PC, Node.js 12 |
 | Health block | Not built. Next deployment. | - |
 | Sample data test | CCM reset test added: `tools/ccm-reset-test/test.js`. It runs the function code only, not inside Node-RED 2.2.3. | PC, Node.js 12 |
 | HMI reset merge | Built and deployed 29 Dec (full deploy). Not yet seen on a real reset. | PC simulation only |
@@ -31,6 +31,22 @@ Plan:
 - Both versions are written in the CONFIG node, and a flow export in `flows/` is tagged with them.
 - Show the versions on the gateway page and in `/<name>/state`, so each gateway tells you what it runs.
 - Open question: whether the versions are also sent in the MQTT message. The standard says only numbers go to the cloud, and the dashboard needs a matching parameter first. Not decided.
+
+### Furnace versioning, prepared 29 Dec 2026 (not applied on the gateway)
+Decision (Pratik, 29 Dec 2026): the viewer page gets its own version, kept inside the page and not linked to CONFIG. A page change is then a deploy of the Log viewer tab only, so it never touches the furnace tabs and no heat in progress is dropped. Core and CALC versions go into CONFIG at the next CONFIG update.
+
+**Page version (ready).** In the "page html" node, add `version:'page 1.0',` to the CFG block, and change `$('ttl').textContent=CFG.title;document.title=CFG.title;` to `$('ttl').textContent=CFG.title+'  ('+CFG.version+')';document.title=CFG.title;`. Tested: page in headless Chrome on the PC with test data, title `Furnace log (page 1.0)`, no page errors. Not on the gateway.
+
+**Core and CALC versions (for the next CONFIG update).** Values suggested: `CORE_VERSION: '1.0'`, `CALC_VERSION: 'furnace-3.0'` (same keys as the CCM flow).
+1. In each furnace CONFIG node: add `CORE_VERSION: '1.0', CALC_VERSION: 'furnace-3.0',` under the `furnace: ..., prefix: ...` line; add `global.set('site_ver', {core: flow.get('cfg').CORE_VERSION, calc: flow.get('cfg').CALC_VERSION});` under the `global.set` line for the log folder; change the status text to `'config loaded | core ' + flow.get('cfg').CORE_VERSION + ' | ' + flow.get('cfg').CALC_VERSION`.
+2. Log viewer tab, three new nodes (import into the current flow):
+```
+[{"id":"dv_verin","type":"http in","name":"GET /frver","url":"/frver","method":"get","upload":false,"swaggerDoc":"","x":150,"y":300,"wires":[["dv_verf"]]},{"id":"dv_verf","type":"function","name":"version","func":"// version - shows what this gateway runs. The CONFIG nodes set it (CORE_VERSION and CALC_VERSION).\nvar v = global.get('site_ver') || {};\nmsg.payload = {core: v.core || null, calc: v.calc || null};\nmsg.headers = {'Cache-Control': 'no-store'};\nreturn msg;","outputs":1,"noerr":0,"initialize":"","finalize":"","libs":[],"x":340,"y":300,"wires":[["dv_verout"]]},{"id":"dv_verout","type":"http response","name":"version reply","statusCode":"","headers":{},"x":520,"y":300,"wires":[]}]
+```
+3. "page html" node: add `verUrl:'/frver',` after `dataUrl:'/frdata',` in CFG, and after the title line add a short script that reads `/frver` and writes `core x | calc y` next to the title (shows nothing if `/frver` is missing).
+4. Check: each CONFIG status shows both versions; `/frver` returns `{"core":"1.0","calc":"furnace-3.0"}`; the page title shows them.
+
+Tested: the four CONFIG texts and the endpoint function on Node.js v12.22.12 (the gateway's version) on the PC; the page in headless Chrome. Not on the gateway. Not decided: whether the versions are also sent in MQTT.
 
 ## 2. Health block
 Add a small status block per gateway: free flash space, journal/unacked count, last good send.
@@ -67,3 +83,6 @@ Checked 29 Dec 2026 by reading the site notes and searching the v4 and `flows/` 
 | Counter rules `reset_max`, `min_drop` | `sites/site-b/suggested-update/stenter_v4.json` |
 | Counts kept until AWS acks (GATE + "AWS acked") | `sites/site-c/suggested-update/sitec_v4.json` |
 
+## 6. Gotchas found on site
+- **Log file suffix per furnace tab.** In each furnace CONFIG, `log.suffix` is `''` for the first furnace and `'-F2'`, `'-F3'`, `'-F4'` for the others. The viewer and the download page open `raw-<day><suffix>.csv` with that pattern. If one tab's CONFIG is pasted into another tab without changing the suffix, all tabs write into one file. Rows of different furnaces are then mixed (the row has no furnace column and each tab counts its own `tk`) and the other furnaces' panels stop updating. Seen in the 28 Dec 2026 export of the Site A furnace gateway (suffix empty in all four tabs). Status since then: not checked. Idea, not built: derive the suffix from `furnace` so it cannot be copied wrongly.
+- **Two settings blocks in the page.** The viewer page finds taps by itself from the raw rows, using its own `CFG` values (`tap_kw`, `hold_s`, `end_hold_s`, `min_min`, `min_kwh`). Those are not the CALC rule (rules 3 and 4), so the page can disagree with the counts sent to the cloud. Not checked against a real day yet.
