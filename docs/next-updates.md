@@ -19,6 +19,9 @@ Limits of the reset merge as built:
 - A reboot within about 30 s of the send could send the held values twice.
 - A reset is detected only when a cut counter goes down. "PLC disconnect is never a reset" has not been tested.
 
+## Status for standard v4, 29 Dec 2026
+Version labels and the MQTT monitor are in v4 core 4.1 (PC test only, see `standard/v4/README.md`). Still not in v4: health block and the other rows in section 5.
+
 ## 0. Export the current furnace flow
 An export with the v3 CALC (28 Dec, `extra_tags` false) is now in `flows/`. Export again if the gateway was changed after it. The furnace `extra_tags` setting and the merge node's key list are still to be changed on site.
 
@@ -59,9 +62,7 @@ Checked 29 Dec 2026 by reading the site notes and searching the v4 and `flows/` 
 
 | Feature | Where it exists now |
 |---|---|
-| MQTT monitor (seq, AWS ack, daily page) | Site A CCM and furnace flows, `addons/mqtt-monitor/` |
 | HMI reset hold of pre-reset values | Site A CCM v1.0 |
-| Core / CALC version labels | Site A CCM v1.0 (CONFIG only) |
 | Furnace v3 tap rule with power-cut check and saved state | Site A furnace, 28 Dec export |
 | CCM strand reading (SLMP) and its CALC | Site A CCM; v4 has only a generic `cycle` type |
 | Counter rules `reset_max`, `min_drop` | `sites/site-b/suggested-update/stenter_v4.json` |

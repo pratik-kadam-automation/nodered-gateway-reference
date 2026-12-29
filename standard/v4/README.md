@@ -2,6 +2,9 @@
 
 `NodeRED_standard_v4.json` is the one flow to start every new site from. Only CONFIG (tab 1) and SOURCES (tab 2) change per site; CALC changes only when a machine needs new logic. The README below is the same text as the info panel of the flow's "1 CONFIG" tab.
 
+## Core 4.1 (29 Dec 2026)
+Adds version labels and the watch-only MQTT monitor. Tested on a PC only: Node-RED 2.2.3 on Node.js 12.22.12, TEST simulator, local broker (broker stopped, MQTT DISABLE/ENABLE, Node-RED killed and restarted): 32 messages built, 24 acked and found at the broker, 8 not acked and none of them at the broker. `merge` true and false, monitor cleanup and all 22 function nodes checked. Not tested on an M300 or with AWS.
+
 ## Status (checked 22 Dec 2026)
 - Source: built in the 17 Dec 2026 chat "Node-RED config naming". Rebuilt here from that chat's file text; size matches the original exactly (59,632 bytes) and it parses to the same 63 nodes. In this public copy, client names and one example IP are replaced with placeholders.
 - Tested 22 Dec 2026 in Node-RED 2.2.3 on Node.js 12.22: all 17 function nodes compile; with the TEST simulator on and a `line` machine in CONFIG it ran, wrote one CSV per machine per day and served `/<name>/state`. MQTT brokers were not configured in that test.
@@ -30,6 +33,8 @@
 - Don't type a machine id with spaces or symbols (letters, digits, `_` only).
 
 # Node-RED standard v4 (PUSR M300, Node-RED 2.2.3, Node 12 safe)
+
+Core 4.1 (versions and MQTT monitor added).
 
 One flow for every plant. This file is the neutral base for every plant (one example machine `M1`, type `plain`). Furnace config is shown under Machine types.
 Any machine from any domain: `type:'plain'` + `tags:{}` needs no code. Only special logic (like furnace heat detection) needs a block in CALC.
@@ -85,6 +90,12 @@ modbus: [{ip:'192.168.1.10', port:502, unit:1, reply_timeout_ms:1500,
 }]
 ```
 One request in flight, host/port taken per request (CBR pattern). Several PLCs: add more objects.
+
+## Versions
+CONFIG shows `core` (shared parts, currently 4.1) and one CALC version per machine type (`site.calc_version`). Raise a type's number when you change its CALC block. They appear under the CONFIG node, on `/<name>/view`, `/<name>/state` and SHOW STATE. They are not sent to the cloud.
+
+## MQTT monitor (watch only)
+Numbers every message that goes into AWS Publish and records the QoS 1 ack. It never resends or changes a message. Page `/<name>/mqtt`, journal in `site.monitor.dir`. Keep the "SENT to AWS" debug node: the monitor gets its copy from it. An ack proves AWS IoT received the message, not that the dashboard stored it.
 
 ## HTTP (tab 4)
 `/<name>/view` page (machines, live values, graph, rows, CSV) | `/<name>/data?m=F1&day=YYYYMMDD&tail=1080` | `/<name>/log?m=F1&day=YYYYMMDD` download | `/<name>/state` JSON.
