@@ -40,11 +40,11 @@ Add a small status block per gateway: free flash space, journal/unacked count, l
 ## 3. Testing with sample data
 Check flows with sample data before they go on a gateway, not by hand on each one.
 - `tools/tap-rule-lab` already does this for the furnace tap rule.
-- Add the same kind of test for the CCM reset case below.
+- The same kind of test for the CCM reset case is in `tools/ccm-reset-test/`.
 - Test on Node-RED 2.2.3 / Node.js 12, like the M300 (see CLAUDE.md).
 
 ## 4. CCM: HMI reset merge
-Request on 28 Dec 2026, as understood by Pratik: when the HMI resets, push the last known PLC values into their tags so no cut count or length is missed. His reading is to merge that into the next regular message and not send it separately. The current CCM flow is still to be shared before this is built.
+Request on 28 Dec 2026, as understood by Pratik: when the HMI resets, push the last known PLC values into their tags so no cut count or length is missed. His reading is to merge that into the next regular message and not send it separately.
 
 Rules to keep:
 - On reset, store the last values as pending, and keep them in a file so they survive a reboot.
@@ -52,4 +52,18 @@ Rules to keep:
 - A PLC disconnect must never be counted as a reset.
 - If the reset and the regular send land together, the delta is added once, never twice.
 
-Not built. The CCM flow is also not yet ported to standard v4 (see `standard/v4/README.md`).
+Built and deployed 29 Dec (see the status table and its limits). The CCM flow is not yet ported to standard v4 (see `standard/v4/README.md`).
+
+## 5. Built for a site but not yet in standard v4
+Checked 29 Dec 2026 by reading the site notes and searching the v4 and `flows/` code.
+
+| Feature | Where it exists now |
+|---|---|
+| MQTT monitor (seq, AWS ack, daily page) | Site A CCM and furnace flows, `addons/mqtt-monitor/` |
+| HMI reset hold of pre-reset values | Site A CCM v1.0 |
+| Core / CALC version labels | Site A CCM v1.0 (CONFIG only) |
+| Furnace v3 tap rule with power-cut check and saved state | Site A furnace, 28 Dec export |
+| CCM strand reading (SLMP) and its CALC | Site A CCM; v4 has only a generic `cycle` type |
+| Counter rules `reset_max`, `min_drop` | `sites/site-b/suggested-update/stenter_v4.json` |
+| Counts kept until AWS acks (GATE + "AWS acked") | `sites/site-c/suggested-update/sitec_v4.json` |
+
