@@ -17,6 +17,7 @@ Only write what was seen on the gateway. Anything not checked says "not checked"
 - Flow: `flows/site-a-ccm_GW_SITE_001_000002_2026-12-22.json`, exported by Pratik on 22 Dec 2026. One CCM tab (two strands, one message per strand with machine_id), viewer `/ccmview`. This is NOT the v4 standard.
 - MQTT monitor: `addons/mqtt-monitor/import/site-a-ccm-mqtt-monitor.json` built and tested 22 Dec 2026. Not deployed yet.
 - 29 Dec 2026: full deploy at 12:20 IST (trimmed JSON, HMI reset merge, version labels, MQTT auto back on). Seen: one S1 message with the new key list. Not checked: S2, a real HMI reset.
+- 31 Dec 2026: export `flows/site-a-ccm_GW_SITE_001_000002_2026-12-31.json` (Pratik's gateway backup of 31 Dec, sanitised: placeholders for IDs, IPs, endpoint and certificate names; unused broker/TLS entries removed). Differs from v1.0 in config + init, decode + counts + events, gate, MERGE, AWS Publish and the MQTT monitor / log pages. Not diffed line by line, not tested by Claude. Known open items found in the 30-31 Dec data check (not changed in this file): `CUT_TOL_M` sits inside `RANGE`, so `off_len` stays 0; the reset hold can resend a stale `Act_Cast_Length` (`lastAct` only updates when above 0). Not checked on the gateway.
 - Gateway exports: `..._2026-12-29_v0.0.json` (before the change) and `..._2026-12-29_v1.0.json` (after, exported 12:33 IST). v1.0 also drops the unused heartbeat test and the display-only ALL STRANDS nodes.
 
 ## Not checked on any M300
